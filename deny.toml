@@ -1,0 +1,47 @@
+# cargo-deny policy: what dependencies are allowed into this project.
+# Run with: cargo deny --locked check
+# Changes to this file change the rules themselves (CODEOWNERS, PR checklist item 6).
+
+[graph]
+# Only check dependencies for the platforms we actually ship (spec section 3).
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-unknown-linux-musl",
+    "x86_64-pc-windows-msvc",
+]
+
+[advisories]
+# Fail on any crate with a published security advisory (RustSec database).
+# Also fail on crates marked unmaintained, and on versions withdrawn (yanked) by their authors.
+unmaintained = "all"
+yanked = "deny"
+# To accept a specific advisory, add its ID here with a comment saying why. Needs approval.
+ignore = [
+    # humantime is unmaintained (no known vulnerability). It reaches us only through
+    # trycmd, a test-only dependency that never ships in a binary, and no trycmd
+    # release avoids it yet. Remove this entry when trycmd drops humantime.
+    { id = "RUSTSEC-2026-0542", reason = "test-only via trycmd; unmaintained, not vulnerable" },
+]
+
+[licenses]
+# Only these licences are accepted. Add one only with approval: each must be
+# compatible with shipping this project under MIT OR Apache-2.0.
+allow = [
+    "Apache-2.0",
+    "MIT",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.9
+
+[bans]
+# Two versions of the same crate is allowed but reported, as it bloats builds.
+multiple-versions = "warn"
+# Dependencies must name a version, never "*".
+wildcards = "deny"
+
+[sources]
+# Crates may come only from crates.io: no other registries, no git repositories.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

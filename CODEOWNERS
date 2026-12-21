@@ -1,0 +1,14 @@
+# Paths that change the rules, the tests the engineer wrote, or the decisions they made.
+# Any PR touching these needs the owner's close attention (PR checklist items 2 and 6).
+# While there is a single maintainer this is documentation, not a blocking rule.
+
+/tests/acceptance/      @kahuhawk
+/docs/decisions/        @kahuhawk
+/.github/               @kahuhawk
+/deny.toml              @kahuhawk
+/AGENTS.md              @kahuhawk
+/CLAUDE.md              @kahuhawk
+/CODEOWNERS             @kahuhawk
+/rust-toolchain.toml    @kahuhawk
+/.githooks/             @kahuhawk
+/scripts/               @kahuhawk

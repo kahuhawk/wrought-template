@@ -1,0 +1,14 @@
+# Store text with LF line endings everywhere, including on Windows checkouts.
+* text=auto eol=lf
+
+# Windows batch files must keep CRLF or cmd.exe can misread them.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Never touch line endings in binary files.
+*.png binary
+*.jpg binary
+*.ico binary
+*.gz  binary
+*.zip binary
+*.exe binary

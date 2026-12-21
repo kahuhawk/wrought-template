@@ -1,0 +1,17 @@
+# Weekly update PRs for Rust crates and for the SHAs of pinned GitHub Actions.
+# Each update goes through the same gates and checklist as any other PR.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci(deps)"
