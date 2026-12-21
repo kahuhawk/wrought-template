@@ -1,0 +1,6 @@
+# The exact compiler every machine and CI job uses. Do not change without being asked (AGENTS.md).
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy", "llvm-tools"]
+targets = ["x86_64-unknown-linux-musl", "x86_64-pc-windows-msvc"]
+profile = "minimal"

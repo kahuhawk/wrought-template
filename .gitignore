@@ -1,0 +1,8 @@
+# Build output
+/target/
+
+# cargo-mutants results
+mutants.out*/
+
+# cargo-llvm-cov coverage report
+lcov.info

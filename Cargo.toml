@@ -1,0 +1,22 @@
+[package]
+name = "wrought-template"
+version = "0.1.0"
+edition = "2024"
+description = "Starting point for a Wrought project: a minimal CLI with every gate wired up."
+license = "MIT OR Apache-2.0"
+# Never upload this crate to crates.io by accident. Remove only by deliberate decision.
+publish = false
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+
+[dev-dependencies]
+trycmd = "1.2.1"
+
+[lints.rust]
+# Every public item must have a doc comment (spec section 5a).
+missing_docs = "deny"
+
+[profile.release]
+# Remove debug symbols from release binaries so they are smaller.
+strip = true
