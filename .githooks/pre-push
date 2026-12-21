@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Pre-push hook: runs the four local checks from spec section 6 before every push,
+# stopping at the first failure. It's fast feedback, not a gate; CI runs everything again.
+#
+# Install once per clone:   git config core.hooksPath .githooks
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+run() {
+    echo "==> $*"
+    if ! "$@"; then
+        echo >&2
+        echo "pre-push: '$*' failed. Fix it, then push again." >&2
+        exit 1
+    fi
+}
+
+run cargo fmt --all -- --check
+run cargo clippy --locked --all-targets --all-features -- -D warnings
+run cargo test --locked --all-features
+run cargo deny --locked check
+
+echo "pre-push: all checks passed."
