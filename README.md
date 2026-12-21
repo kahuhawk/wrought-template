@@ -46,8 +46,16 @@ there so every check has something real to check from day one.
    ```
 
 4. **Apply the repository settings.** A repository created from a template copies the
-   files, but not GitHub's settings or branch protection rules. A setup script for
-   these is coming in the next part of the template (`scripts/setup-repo.sh`).
+   files, but not GitHub's settings or branch protection rules. This applies them, and
+   is safe to run again:
+
+   ```sh
+   scripts/setup-repo.sh <owner>/<repository>
+   ```
+
+   From then on `main` only changes through a pull request that passes every required
+   check. Pull requests are squashed into one commit named after the PR title, so write
+   the title as a Conventional Commit (`feat: ...`, `fix: ...`).
 
 5. **Write your first acceptance criteria** in `tests/acceptance/README.md`, replacing
    the placeholder ones, and add case files for them. That folder's README explains how.
@@ -73,6 +81,8 @@ there so every check has something real to check from day one.
 | `deny.toml` | Which dependencies are acceptable: licences, sources, known security problems. |
 | `CODEOWNERS` | Marks the files that change the rules themselves. Pull requests touching them need extra care. |
 | `.github/pull_request_template.md` | The self-review checklist that appears on every pull request. |
+| `.github/workflows/ci.yml` | The automatic checks GitHub runs on every pull request, plus a daily dependency check and weekly mutation testing. |
+| `scripts/setup-repo.sh` | Applies the GitHub settings that make those checks compulsory. Run once per project. |
 | `.github/dependabot.yml` | Proposes weekly dependency updates as pull requests. |
 | `.githooks/pre-push` | Runs the main checks on your machine before each push. |
 | `cliff.toml` | Turns commit messages into release notes. |
