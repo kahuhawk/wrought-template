@@ -20,7 +20,9 @@ ignore = [
     # humantime is unmaintained (no known vulnerability). It reaches us only through
     # trycmd, a test-only dependency that never ships in a binary, and no trycmd
     # release avoids it yet. Remove this entry when trycmd drops humantime.
-    { id = "RUSTSEC-2026-0542", reason = "test-only via trycmd; unmaintained, not vulnerable" },
+    # Revisit by 2027-03-31: check for a trycmd release without humantime; if there
+    # is none, decide again whether to keep this exception and set a new date.
+    { id = "RUSTSEC-2026-0542", reason = "test-only via trycmd; unmaintained, not vulnerable; revisit by 2027-03-31" },
 ]
 
 [licenses]
