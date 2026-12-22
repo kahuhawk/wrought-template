@@ -39,6 +39,7 @@ Work on a feature branch, never on main. Open the PR with `gh` when done.
 - Files cannot be deleted or renamed while open on Windows. Close handles (drop) before remove/rename, including in tests and tempdir cleanup.
 - Normalise line endings before comparing text output in tests; never assert on raw `"\n"` from a child process without accounting for CRLF.
 - Executable names differ (`.exe`). In tests, locate binaries via assert_cmd/trycmd, never by a hardcoded name. Honour `BIN_UNDER_TEST` (see `tests/acceptance.rs`).
+- User-facing output (help, usage, error messages) always uses the program's plain name, never the executable file name, so it is identical on every OS.
 - Shutdown handling: Ctrl-C/console control events on Windows, SIGINT/SIGTERM on Linux. Use a crate that abstracts both (e.g. `ctrlc` or `tokio::signal`) and test both.
 - File permissions and executable bits are a Unix-only concept; gate any use behind `cfg(unix)`.
 
