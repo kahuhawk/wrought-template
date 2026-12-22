@@ -12,6 +12,8 @@ use clap::Parser;
 #[derive(Debug, Parser)]
 #[command(
     name = "wrought-template",
+    // Without this, the usage line says "wrought-template.exe" on Windows.
+    bin_name = "wrought-template",
     version,
     about = "Placeholder tool for the Wrought project template.",
     long_about = None
@@ -45,6 +47,16 @@ mod tests {
     fn unknown_flag_is_rejected() {
         let err = Cli::try_parse_from(["wrought-template", "--no-such-flag"]).unwrap_err();
         assert_eq!(err.kind(), ErrorKind::UnknownArgument);
+    }
+
+    #[test]
+    fn help_names_the_program_the_same_way_on_every_system() {
+        // Windows starts the program as "wrought-template.exe".
+        let err = Cli::try_parse_from(["wrought-template.exe", "--help"]).unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::DisplayHelp);
+        let help = err.to_string();
+        assert!(help.contains("Usage: wrought-template"), "{help}");
+        assert!(!help.contains(".exe"), "{help}");
     }
 
     #[test]

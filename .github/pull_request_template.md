@@ -14,7 +14,7 @@
 
 - [ ] 1. The plain-English summary above matches the spec.
 - [ ] 2. Nothing under `tests/acceptance/` changed, or I have read every changed case file and asked for each change.
-- [ ] 3. All acceptance cases pass on all three matrix legs (ubuntu-24.04, ubuntu-26.04, windows-latest).
+- [ ] 3. All acceptance cases pass on all three matrix legs (ubuntu-24.04, ubuntu-26.04, windows-2025).
 - [ ] 4. Surviving mutants in changed code: the coding agent explained each in plain English, and each is either fixed with a test or consciously accepted.
 - [ ] 5. No new dependency (check the `Cargo.lock` diff), or every new one was approved.
 - [ ] 6. No change to `.github/`, `deny.toml`, `AGENTS.md`, `CLAUDE.md` or `CODEOWNERS`, or I have treated it as high risk: these change the rules themselves.
