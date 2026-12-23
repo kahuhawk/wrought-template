@@ -4,8 +4,14 @@
 # once per new project, after .github/workflows/ci.yml is on main. Running it again is
 # safe: it updates what is there instead of adding a second copy.
 #
+# On a private repository GitHub may refuse some settings, depending on your plan. Each
+# one is tried; those GitHub refuses are skipped and listed at the end. On a public
+# repository every setting is available, so there any failure stops the script.
+#
 # Usage:   scripts/setup-repo.sh <owner>/<repository>
 # Needs:   gh, signed in as an administrator of that repository.
+# Exit status: 0 = everything applied; 3 = finished, but GitHub refused the settings
+#              listed; anything else = stopped by an error.
 set -euo pipefail
 
 if [[ $# -ne 1 || ! "$1" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
@@ -20,25 +26,57 @@ step() { echo "==> $*"; }
 # send METHOD PATH: sends the JSON on standard input to GitHub.
 send() { gh api --silent --method "$1" "$2" --input -; }
 
-# ruleset NAME: creates the ruleset given as JSON on standard input, or updates the
+# What it takes to get a refused setting, for the list at the end.
+PRO_OR_PUBLIC="GitHub Pro (or a paid organization plan), or making the repository public"
+PUBLIC="making the repository public"
+
+NOT_APPLIED=()
+
+# try REMEDY DESCRIPTION COMMAND...: runs the command, which gets this function's
+# standard input. If GitHub refuses it because the repository is private, notes that and
+# carries on; any other failure stops the script.
+try() {
+    local remedy="$1" description="$2" error
+    shift 2
+    step "$description"
+    if error="$("$@" 2>&1 >/dev/null)"; then
+        return
+    fi
+    # 403, 404 and 422 are how GitHub says "not available here" (gh shows some 422s as
+    # "Validation Failed"). A sign-in that lacks a permission, or too many requests, also
+    # gives 403, but is not about the plan.
+    if [[ "$PRIVATE" != "true" || ! "$error" =~ \((HTTP\ (403|404|422)|Validation\ Failed)\) \
+        || "$error" =~ (not\ accessible\ by|rate\ limit|admin\ rights) ]]; then
+        echo "error: $description" >&2
+        echo "       $error" >&2
+        exit 1
+    fi
+    echo "    skipped: GitHub refused this"
+    NOT_APPLIED+=("  - $description
+      GitHub's answer: ${error#gh: }
+      Needs: $remedy")
+}
+
+# save_ruleset NAME: creates the ruleset given as JSON on standard input, or updates the
 # existing one with the same name.
-ruleset() {
-    local name="$1" id
+save_ruleset() {
+    local id
     id="$(gh api --paginate "$API/rulesets?includes_parents=false" \
-        --jq ".[] | select(.name == \"$name\") | .id")"
+        --jq ".[] | select(.name == \"$1\") | .id")" || return
     if [[ -z "$id" ]]; then
-        step "Ruleset '$name': creating"
         send POST "$API/rulesets"
     else
-        step "Ruleset '$name': updating"
         send PUT "$API/rulesets/$id"
     fi
 }
+
+ruleset() { try "$PRO_OR_PUBLIC" "Ruleset '$1'" save_ruleset "$1"; }
 
 if [[ "$(gh api "$API" --jq .permissions.admin)" != "true" ]]; then
     echo "error: you are not an administrator of $REPO." >&2
     exit 1
 fi
+PRIVATE="$(gh api "$API" --jq .private)"
 
 # --- Merging -----------------------------------------------------------------------
 
@@ -88,9 +126,9 @@ ruleset "main" <<'JSON'
           { "context": "fmt", "integration_id": 15368 },
           { "context": "supply-chain", "integration_id": 15368 },
           { "context": "docs", "integration_id": 15368 },
+          { "context": "lint-and-test (windows-2025)", "integration_id": 15368 },
           { "context": "lint-and-test (ubuntu-24.04)", "integration_id": 15368 },
-          { "context": "lint-and-test (ubuntu-26.04)", "integration_id": 15368 },
-          { "context": "lint-and-test (windows-2025)", "integration_id": 15368 }
+          { "context": "lint-and-test (ubuntu-26.04)", "integration_id": 15368 }
         ]
       }
     }
@@ -139,8 +177,8 @@ send PUT "$API/actions/permissions/workflow" <<'JSON'
 { "default_workflow_permissions": "read", "can_approve_pull_request_reviews": false }
 JSON
 
-step "Actions: pull requests from outside contributors' forks wait for approval to run"
-send PUT "$API/actions/permissions/fork-pr-contributor-approval" <<'JSON'
+try "$PUBLIC" "Actions: pull requests from outside contributors' forks wait for approval to run" \
+    send PUT "$API/actions/permissions/fork-pr-contributor-approval" <<'JSON'
 { "approval_policy": "all_external_contributors" }
 JSON
 
@@ -150,8 +188,8 @@ step "Security: Dependabot alerts and security updates"
 gh api --silent --method PUT "$API/vulnerability-alerts"
 gh api --silent --method PUT "$API/automated-security-fixes"
 
-step "Security: secret scanning and push protection"
-send PATCH "$API" <<'JSON'
+try "$PUBLIC" "Security: secret scanning and push protection" \
+    send PATCH "$API" <<'JSON'
 {
   "security_and_analysis": {
     "secret_scanning": { "status": "enabled" },
@@ -160,38 +198,54 @@ send PATCH "$API" <<'JSON'
 }
 JSON
 
-step "Security: private vulnerability reporting"
-gh api --silent --method PUT "$API/private-vulnerability-reporting"
+try "$PUBLIC" "Security: private vulnerability reporting" \
+    gh api --silent --method PUT "$API/private-vulnerability-reporting"
 
 # --- The "release" environment -----------------------------------------------------
 
 # Release and signing secrets will live here, where only a v* tag can reach them.
 POLICIES="$API/environments/release/deployment-branch-policies"
-custom="$(gh api "$API/environments" \
-    --jq '.environments[] | select(.name == "release") | .deployment_branch_policy.custom_branch_policies')"
-if [[ "$custom" != "true" ]]; then
-    step "Environment 'release': creating, limited to chosen branches or tags"
-    send PUT "$API/environments/release" <<'JSON'
+
+protect_release_environment() {
+    local custom allowed
+    custom="$(gh api "$API/environments" \
+        --jq '.environments[] | select(.name == "release") | .deployment_branch_policy.custom_branch_policies')" || return
+    if [[ "$custom" != "true" ]]; then
+        send PUT "$API/environments/release" <<'JSON' || return
 { "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }
 JSON
-fi
-
-if [[ -z "$(gh api "$POLICIES" --jq '.branch_policies[] | select(.name == "v*" and .type == "tag") | .id')" ]]; then
-    step "Environment 'release': allowing v* tags"
-    send POST "$POLICIES" <<'JSON'
+    fi
+    allowed="$(gh api "$POLICIES" \
+        --jq '.branch_policies[] | select(.name == "v*" and .type == "tag") | .id')" || return
+    if [[ -z "$allowed" ]]; then
+        send POST "$POLICIES" <<'JSON'
 { "name": "v*", "type": "tag" }
 JSON
-fi
+    fi
+}
+
+refused_before="${#NOT_APPLIED[@]}"
+try "$PRO_OR_PUBLIC" "Environment 'release': only v* tags may use it" protect_release_environment
 
 # Anything else allowed in would defeat the restriction. Report it rather than delete
 # something somebody added on purpose.
-extra="$(gh api --paginate "$POLICIES" \
-    --jq '.branch_policies[] | select((.name == "v*" and .type == "tag") | not) | "\(.type) \(.name)"')"
+extra=""
+if [[ "${#NOT_APPLIED[@]}" -eq "$refused_before" ]]; then
+    extra="$(gh api --paginate "$POLICIES" \
+        --jq '.branch_policies[] | select((.name == "v*" and .type == "tag") | not) | "\(.type) \(.name)"')"
+fi
 if [[ -n "$extra" ]]; then
     echo "error: the 'release' environment also allows the following. Remove them in" >&2
     echo "       Settings > Environments > release, then run this script again:" >&2
     echo "$extra" >&2
     exit 1
+fi
+
+if [[ "${#NOT_APPLIED[@]}" -gt 0 ]]; then
+    echo
+    echo "Finished, but $REPO is private and GitHub refused these settings, so they are NOT enforced:"
+    printf '%s\n' "${NOT_APPLIED[@]}"
+    exit 3
 fi
 
 echo "All settings applied to $REPO."
