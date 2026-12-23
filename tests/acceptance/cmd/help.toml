@@ -1,5 +1,5 @@
 # --help prints usage and the list of options, then exits successfully.
-bin.name = "wrought-template"
+bin.name = "wrought-placeholder"
 args = ["--help"]
 status = "success"
 # Expected output: help.stdout (next to this file). Nothing on stderr.

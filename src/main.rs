@@ -2,7 +2,7 @@
 //! all logic belongs in `src/lib.rs`.
 
 use clap::Parser;
-use wrought_template::{Cli, run};
+use wrought_placeholder::{Cli, run};
 
 fn main() {
     let cli = Cli::parse();
