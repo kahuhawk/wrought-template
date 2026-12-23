@@ -1,9 +1,9 @@
 # --version prints the program name and its version number, then exits successfully.
 # The number is a [..] wildcard so routine version bumps don't need to edit this case.
-bin.name = "wrought-template"
+bin.name = "wrought-placeholder"
 args = ["--version"]
 status = "success"
 stdout = """
-wrought-template [..]
+wrought-placeholder [..]
 """
 stderr = ""

@@ -1,8 +1,9 @@
 [package]
-name = "wrought-template"
+name = "wrought-placeholder"
 version = "0.1.0"
 edition = "2024"
-description = "Starting point for a Wrought project: a minimal CLI with every gate wired up."
+# One line saying what the program does. --help prints it too.
+description = "Placeholder tool for the Wrought project template."
 license = "MIT OR Apache-2.0"
 # Never upload this crate to crates.io by accident. Remove only by deliberate decision.
 publish = false

@@ -1,3 +1,4 @@
+<!-- wrought-new: template-only text starts -->
 # wrought-template
 
 The starting point for every **Wrought** project.
@@ -19,33 +20,56 @@ new project from it, and the project starts with all of the above already wired 
 The program inside is a placeholder that only supports `--help` and `--version`. It's
 there so every check has something real to check from day one.
 
+The full specification and user guide are in the
+[Wrought documentation repository](https://github.com/kahuhawk/wrought) (not public yet).
+
 ## Starting a new project
+
+Use `wrought-new`, from the `tools/` folder of the
+[Wrought documentation repository](https://github.com/kahuhawk/wrought) (not public
+yet). One command does everything in the next section, then checks the result:
+
+```sh
+path/to/wrought/tools/wrought-new <project-name>
+```
+
+## Starting a new project by hand
 
 1. **Create the repository.** On GitHub, click **Use this template** → **Create a new
    repository**. Make it public: the free tier of GitHub's rulesets and build
    attestations only covers public repositories. Then clone it.
 
-2. **Rename the placeholder.** Every mention of the template's name is found with:
+2. **Replace the placeholder name.** The program in this template is called
+   `wrought-placeholder`, a name used for nothing else, so it is safe to replace
+   everywhere. Rust spells it with underscores (`wrought_placeholder`) inside code, so
+   replace that form too. This finds every mention:
 
    ```sh
-   git grep -n -e wrought-template -e wrought_template
+   git grep -n -e wrought-placeholder -e wrought_placeholder
    ```
 
-   Change `wrought-template` to your project's name. Rust spells the same name with
-   underscores (`wrought_template`) when it's used inside code, so change that form
-   too. The places are: `Cargo.toml`, `src/lib.rs`, `src/main.rs`, the acceptance
-   cases in `tests/acceptance/`, `docs/ARCHITECTURE.md` and this README. Then run
-   `cargo build` (which updates `Cargo.lock`) and `scripts/module-map.sh`.
-   If you are not `kahuhawk`, also change the owner in `CODEOWNERS` and the copyright
-   line in `LICENSE-MIT`.
+   Then run these, which put the lines the formatter sorts by name back in order and
+   update the two files that record the name:
 
-3. **Turn on the pre-push checks** (once per clone):
+   ```sh
+   cargo fmt --all
+   cargo update --workspace
+   scripts/module-map.sh
+   ```
+
+3. **Make it yours.** Replace the description, "Placeholder tool for the Wrought project
+   template.", in `Cargo.toml`, `tests/acceptance/cmd/help.stdout` and this README. Change
+   the owner in `CODEOWNERS`, and the copyright line in `LICENSE-MIT` and at the end of
+   this README. Delete this README's template-only text, which is everything above the
+   second title.
+
+4. **Turn on the pre-push checks** (once per clone):
 
    ```sh
    git config core.hooksPath .githooks
    ```
 
-4. **Apply the repository settings.** A repository created from a template copies the
+5. **Apply the repository settings.** A repository created from a template copies the
    files, but not GitHub's settings or branch protection rules. This applies them, and
    is safe to run again:
 
@@ -57,12 +81,25 @@ there so every check has something real to check from day one.
    check. Pull requests are squashed into one commit named after the PR title, so write
    the title as a Conventional Commit (`feat: ...`, `fix: ...`).
 
-5. **Write your first acceptance criteria** in `tests/acceptance/README.md`, replacing
+6. **Write your first acceptance criteria** in `tests/acceptance/README.md`, replacing
    the placeholder ones, and add case files for them. That folder's README explains how.
 
-6. **Describe the program** in `docs/ARCHITECTURE.md` (a few sentences under
+7. **Describe the program** in `docs/ARCHITECTURE.md` (a few sentences under
    *Purpose* is enough to begin with). Then hand the work to your coding agent on a
    feature branch.
+
+---
+
+*Everything below is what a new project's README starts with.*
+
+<!-- wrought-new: template-only text ends -->
+# wrought-placeholder
+
+Placeholder tool for the Wrought project template.
+
+This project is built with **Wrought**, a way of building Rust software with AI coding
+agents in which acceptance tests written by a person, and automatic checks, decide
+whether the code is good.
 
 ## What's in here
 

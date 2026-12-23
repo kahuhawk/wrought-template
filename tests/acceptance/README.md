@@ -13,9 +13,9 @@ There are two parts: the **criteria** (below, plain English) and the **case file
 <!-- Write each behaviour the program must have, numbered, before any code is written:
      inputs, expected output, error cases, and anything that differs between Linux and Windows. -->
 
-1. `wrought-template --help` prints a one-line description, the usage line and the list
+1. `wrought-placeholder --help` prints a one-line description, the usage line and the list
    of options, and exits successfully. Case: `cmd/help.toml`.
-2. `wrought-template --version` prints the program name followed by its version number,
+2. `wrought-placeholder --version` prints the program name followed by its version number,
    and exits successfully. Case: `cmd/version.toml`.
 
 ## How a case file works
@@ -25,11 +25,11 @@ give it, and what should happen:
 
 ```toml
 # What this case checks, in one line.
-bin.name = "wrought-template"   # the program to run
+bin.name = "wrought-placeholder"   # the program to run
 args = ["--version"]            # its arguments, one per quoted item
 status = "success"              # or "failed", or a specific exit code: status.code = 2
 stdout = """
-wrought-template [..]
+wrought-placeholder [..]
 """
 stderr = ""                     # "" means "must print nothing on stderr"
 ```
@@ -78,7 +78,7 @@ By default the cases run the binary `cargo` just built. Setting `BIN_UNDER_TEST`
 them against another copy instead, such as a downloaded release artifact:
 
 ```sh
-BIN_UNDER_TEST=/path/to/wrought-template cargo test --locked --test acceptance
+BIN_UNDER_TEST=/path/to/wrought-placeholder cargo test --locked --test acceptance
 ```
 
 ## GUI and server programs
