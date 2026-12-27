@@ -17,7 +17,7 @@
 - [ ] 3. All acceptance cases pass on all three matrix legs (ubuntu-24.04, ubuntu-26.04, windows-2025).
 - [ ] 4. Surviving mutants in changed code: the coding agent explained each in plain English, and each is either fixed with a test or consciously accepted.
 - [ ] 5. No new dependency (check the `Cargo.lock` diff), or every new one was approved.
-- [ ] 6. No change to a protected path (`docs/BRIEF.md`, `docs/decisions/`, `.github/`, `deny.toml`, `.config/mutants.toml`, `AGENTS.md`, `CLAUDE.md`, `CODEOWNERS`, `rust-toolchain.toml`, `.githooks/`, `scripts/`) or to `[lints]` in `Cargo.toml`, or I have treated it as high risk: these change the rules or the checks themselves.
+- [ ] 6. No change to a protected path (`tests/acceptance.rs`, `docs/BRIEF.md`, `docs/decisions/`, `.github/`, `deny.toml`, `.config/mutants.toml`, `AGENTS.md`, `CLAUDE.md`, `CODEOWNERS`, `rust-toolchain.toml`, `.githooks/`, `scripts/`) or to `[lints]` in `Cargo.toml`, or I have treated it as high risk: these change the rules or the checks themselves.
 - [ ] 7. [L2/L3] AI review findings (Codex, Antigravity) addressed or consciously dismissed. If the local-model summary disagrees with this description, I found out why.
 - [ ] 8. I read the `docs/ARCHITECTURE.md` changes. The design still makes sense, and any decision that deserves a record in `docs/decisions/` has one.
 - [ ] 9. I pulled the branch and ran the binary myself against a real case.

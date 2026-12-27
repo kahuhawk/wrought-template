@@ -52,7 +52,7 @@ nohup wrought-pr-assist <n> </dev/null >>~/.local/state/wrought/pr-assist.log 2>
 ## Tests
 
 - Every feature gets unit tests and functional tests.
-- Never modify or delete anything under `tests/acceptance/` without explicit approval. If an acceptance case looks wrong, stop and say why.
+- Never modify or delete anything under `tests/acceptance/`, or `tests/acceptance.rs` (the harness that runs those cases and checks none are skipped), without explicit approval. If an acceptance case looks wrong, stop and say why.
 - Parsers, encoders and protocol code get property tests (proptest) as well as example tests.
 - A test that only restates the implementation is not a test. Tests must assert behaviour against the spec, including error paths.
 - Never edit `.config/mutants.toml` (the cargo-mutants exclude list) without explicit approval; propose an equivalent-mutant exclusion in plain English for the engineer to approve.

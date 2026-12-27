@@ -3,6 +3,7 @@
 # While there is a single maintainer this is documentation, not a blocking rule.
 
 /tests/acceptance/      @kahuhawk
+/tests/acceptance.rs    @kahuhawk
 /docs/BRIEF.md          @kahuhawk
 /docs/decisions/        @kahuhawk
 /.github/               @kahuhawk
