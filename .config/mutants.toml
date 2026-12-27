@@ -1,0 +1,18 @@
+# Settings for cargo-mutants, which plants small bugs ("mutants") to see whether the
+# tests notice them.
+#
+# This file holds APPROVED EQUIVALENT MUTANTS ONLY. An equivalent mutant is a planted bug
+# that doesn't change what the program does, so no test could ever catch it. Anything
+# listed here is never tested again, so a mutant that a test could catch must get a test
+# instead.
+#
+# Agents must not edit this file without the engineer's explicit approval (AGENTS.md).
+# They propose an exclusion in plain English and the engineer decides. Every entry needs
+# a comment above it saying why the mutant is equivalent.
+
+# cargo-mutants doesn't find this file by itself. CI names it, and so must you:
+#     cargo mutants --config .config/mutants.toml
+#
+# Each entry is a pattern matched against the mutant's description, as printed by
+# `cargo mutants --list`.
+exclude_re = []

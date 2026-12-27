@@ -116,6 +116,7 @@ whether the code is good.
 | `Cargo.toml`, `Cargo.lock` | The project's settings and the exact versions of everything it depends on. |
 | `rust-toolchain.toml` | Pins the exact Rust compiler version, so every machine builds the same way. |
 | `deny.toml` | Which dependencies are acceptable: licences, sources, known security problems. |
+| `.config/mutants.toml` | Planted bugs you have agreed no test could ever catch, so mutation testing skips them. Empty to begin with. |
 | `CODEOWNERS` | Marks the files that change the rules themselves. Pull requests touching them need extra care. |
 | `.github/pull_request_template.md` | The self-review checklist that appears on every pull request. |
 | `.github/workflows/ci.yml` | The automatic checks GitHub runs on every pull request, plus a daily dependency check and weekly mutation testing. |

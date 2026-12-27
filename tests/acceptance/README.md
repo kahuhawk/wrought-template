@@ -153,7 +153,9 @@ stderr = ""                        # "" means "must print nothing on stderr"
 - **Working folder:** add `fs.sandbox = true` to start in a fresh, empty temporary folder.
   Without it, and without a `.in/` folder, the program starts in the project folder.
 - **Line endings** are normalised, so the same case passes on Linux and Windows.
-- **Never use `status = "skipped"`.** It turns the case off, and the suite still passes.
+- **No case may be skipped.** The suite **fails** and names the case if it is turned off
+  with `status = "skipped"` or `bin = "ignore"`, or if `bin.name` is misspelt (which would
+  otherwise skip it without a word).
 
 ## Integration tests
 

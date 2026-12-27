@@ -17,6 +17,12 @@ cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnin
 
 Work on a feature branch, never on main. Open the PR with `gh` when done.
 
+After opening a PR, if `wrought-pr-assist` is on the PATH, start it detached and don't wait for it (create the log folder first if it's missing). If it isn't installed, skip this step.
+
+```sh
+nohup wrought-pr-assist <n> </dev/null >>~/.local/state/wrought/pr-assist.log 2>&1 &   # <n> is the PR number
+```
+
 ## Build and toolchain
 
 - The toolchain is pinned in `rust-toolchain.toml`. Do not change it without being asked.
@@ -46,9 +52,10 @@ Work on a feature branch, never on main. Open the PR with `gh` when done.
 ## Tests
 
 - Every feature gets unit tests and functional tests.
-- Never modify or delete anything under `tests/acceptance/` without explicit approval. If an acceptance case looks wrong, stop and say why.
+- Never modify or delete anything under `tests/acceptance/`, or `tests/acceptance.rs` (the harness that runs those cases and checks none are skipped), without explicit approval. If an acceptance case looks wrong, stop and say why.
 - Parsers, encoders and protocol code get property tests (proptest) as well as example tests.
 - A test that only restates the implementation is not a test. Tests must assert behaviour against the spec, including error paths.
+- Never edit `.config/mutants.toml` (the cargo-mutants exclude list) without explicit approval; propose an equivalent-mutant exclusion in plain English for the engineer to approve.
 
 ## Explaining work (the engineer does not read Rust)
 
@@ -65,9 +72,10 @@ Work on a feature branch, never on main. Open the PR with `gh` when done.
 
 ## Review rules (read by Codex review and Antigravity)
 
-- Flag: behaviour that doesn't match `tests/acceptance/README.md`; tests that restate the implementation instead of checking the spec; new dependencies not mentioned in the PR description; panics or unwraps on untrusted input (network data, arguments, files); unsafe code; design changes not reflected in `docs/ARCHITECTURE.md`; changes to output format, exit codes or flag names (a contract users' scripts depend on).
-- Report in plain English, most serious first. Skip style nitpicks that rustfmt and Clippy already cover.
+- Flag: behaviour that doesn't match `tests/acceptance/README.md`; anything `docs/BRIEF.md` says the tool must never do; tests that restate the implementation instead of checking the spec; new dependencies not mentioned in the PR description; panics or unwraps on untrusted input (network data, arguments, files); unsafe code; lint or mutation-testing suppressions (`#[allow(...)]`, `.config/mutants.toml`); design changes not reflected in `docs/ARCHITECTURE.md`; changes to output format, exit codes or flag names (a contract users' scripts depend on); any change to the protected files listed in `CODEOWNERS`.
+- Report in plain English, most serious first, with numbered IDs, the user impact and a concrete trigger, so a non-Rust reader can judge each point. Skip style nitpicks that rustfmt and Clippy already cover. If there are no real issues, say so.
 
 ## Commits
 
 - Conventional Commits format (`feat:`, `fix:`, `refactor:`, `test:`, `chore:`, `docs:`, with `!` or `BREAKING CHANGE:` for breaking changes). Commit messages describe why, not just what.
+- Never amend, rebase or rewrite the engineer's commits (especially the acceptance-tests commit), and never create or push tags.
