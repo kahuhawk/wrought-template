@@ -76,6 +76,46 @@ mkdir -p ~/.local/state/wrought && nohup wrought-pr-assist <n> </dev/null >>~/.l
 - Flag: behaviour that doesn't match `tests/acceptance/README.md`; anything `docs/BRIEF.md` says the tool must never do; tests that restate the implementation instead of checking the spec; new dependencies not mentioned in the PR description; panics or unwraps on untrusted input (network data, arguments, files); unsafe code; lint or mutation-testing suppressions (`#[allow(...)]`, `.config/mutants.toml`); design changes not reflected in `docs/ARCHITECTURE.md`; changes to output format, exit codes or flag names (a contract users' scripts depend on); any change to the protected files listed in `CODEOWNERS`.
 - Report in plain English, most serious first, with numbered IDs, the user impact and a concrete trigger, so a non-Rust reader can judge each point. Skip style nitpicks that rustfmt and Clippy already cover. If there are no real issues, say so.
 
+## Verdict comment
+
+Once you have acted on AI review findings, post your verdicts as a new comment on the PR in exactly this format, because a program reads it:
+
+```markdown
+<!-- wrought-verdicts v1 -->
+## Verdicts on the AI review of commit `9c302726154f`
+
+### [F1] Antigravity: AGREE
+- Why: an empty host name crashes the program instead of giving an error message.
+- Proof: none
+- Effect: behaviour change
+- Action: fixed in `abc1234`, with a test
+
+### [C1] Codex: DISAGREE
+- Why: the timeout can never be zero, because the option refuses it.
+- Proof: existing test `rejects_zero_timeout`
+- Effect: none
+- Action: none
+```
+
+- The first line is always `<!-- wrought-verdicts v1 -->`. The heading gives the **reviewed** commit as the review states it, not the commit with the fixes. Findings on different commits get separate comments.
+- One block per finding, with its ID and reviewer exactly as in the pr-assist comment, then AGREE or DISAGREE. All four lines are always there, in this order, each on one line, in plain English.
+- **Proof** starts with `existing test`, `new test`, `checked trigger` (the trigger was tried on the real program; say what happened) or `none`. Disagreeing with a High or Medium finding needs one of the first three.
+- **Effect** is what a fix changes: `none`, `behaviour change` (something a user would see), `criteria gap` (tests/acceptance/README.md doesn't cover it), or `behaviour change, criteria gap`.
+- **Action** starts with `fixed`, `test added`, `document changed`, `criteria changed`, `risk accepted` (only the engineer decides this) or `none`.
+- To change a verdict, post a new comment with just that finding; the latest verdict counts.
+
+## Escaped-defect line
+
+In the description of every `fix:` PR, add this line, on a line of its own and one per defect:
+
+```text
+Escaped defect: from #12, cause CODE: the retry loop never stopped when the server refused the connection
+```
+
+- `from #<n>` is the merged PR that brought the defect in, or `from unknown`.
+- The cause is `SPEC` (the criteria didn't cover it or were wrong), `CODE` (the criteria were right, the code was wrong) or `TEST` (the code was wrong and the tests should have caught it), then the reason in one plain-English line.
+- If the fix is for something that never reached main as a defect, write `Escaped defect: none: <why>`, so a forgotten line can be told from one that doesn't apply.
+
 ## Commits
 
 - Conventional Commits format (`feat:`, `fix:`, `refactor:`, `test:`, `chore:`, `docs:`, with `!` or `BREAKING CHANGE:` for breaking changes). Commit messages describe why, not just what.
