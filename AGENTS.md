@@ -57,7 +57,7 @@ Work on a feature branch, never on main. Open the PR with `gh` when done.
 
 ## Documentation
 
-- Before planning a change, read `docs/ARCHITECTURE.md` and any decision records it links to.
+- Before planning a change, read `docs/BRIEF.md` (what the tool is for and must never do), `docs/ARCHITECTURE.md` and any decision records it links to. Never change `docs/BRIEF.md`.
 - In the same PR as the code, update `docs/ARCHITECTURE.md` whenever modules, public interfaces, data flow or dependencies change. Keep it at module and abstraction level: no individual helper functions, no timestamps.
 - Regenerate `docs/module-map.txt` (`scripts/module-map.sh`) whenever the module structure changes.
 - Every public item has a doc comment (enforced by the `missing_docs` lint).
