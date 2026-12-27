@@ -17,6 +17,12 @@ cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnin
 
 Work on a feature branch, never on main. Open the PR with `gh` when done.
 
+After opening a PR, if `wrought-pr-assist` is on the PATH, start it detached and don't wait for it (create the log folder first if it's missing). If it isn't installed, skip this step.
+
+```sh
+nohup wrought-pr-assist <n> </dev/null >>~/.local/state/wrought/pr-assist.log 2>&1 &   # <n> is the PR number
+```
+
 ## Build and toolchain
 
 - The toolchain is pinned in `rust-toolchain.toml`. Do not change it without being asked.
