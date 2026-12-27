@@ -6,6 +6,7 @@
 //! `tests/acceptance/integration/mod.rs`.
 
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 #[path = "acceptance/integration/mod.rs"]
 mod integration;
@@ -94,8 +95,7 @@ fn every_integration_test_is_registered() {
 /// searching the source, so it also sees a test ignored on this platform only.
 #[test]
 fn no_acceptance_test_is_ignored() {
-    let this_program = std::env::current_exe().expect("cannot find the running test program");
-    let output = std::process::Command::new(this_program)
+    let output = Command::new(this_test_program())
         .args(["--list", "--ignored", "--format", "terse"])
         .output()
         .expect("cannot start the test program to list its ignored tests");
@@ -116,6 +116,66 @@ fn no_acceptance_test_is_ignored() {
          Remove #[ignore]. An unfinished test must fail; see \"Integration tests\" in \
          tests/acceptance/README.md."
     );
+}
+
+/// Fails if any case file is skipped, which trycmd counts as a pass. That happens with
+/// `status = "skipped"`, with `bin = "ignore"`, and when `bin.name` is misspelt.
+///
+/// Instead of searching the files for each of these, it runs the cases again with the
+/// program missing, so the program is never started, and reads trycmd's report. A case
+/// that really tries to run its program gets a result; a skipped one doesn't.
+#[test]
+fn no_case_is_skipped() {
+    let this_program = this_test_program();
+    let output = Command::new(&this_program)
+        .args(["--exact", "acceptance", "--nocapture"])
+        // Nothing can exist "inside" a file, so this program is always missing.
+        .env("BIN_UNDER_TEST", this_program.join("missing"))
+        // These would change the case files, or add colour codes to the report.
+        .env_remove("TRYCMD")
+        .env_remove("CLICOLOR_FORCE")
+        .output()
+        .expect("cannot start the test program to check for skipped cases");
+
+    // Each line of the report reads "Testing <case file> ... <result>".
+    let report = String::from_utf8_lossy(&output.stderr);
+    let attempted: Vec<&Path> = report
+        .lines()
+        .filter_map(|line| line.strip_prefix("Testing ")?.rsplit_once(" ... "))
+        .filter(|(_, result)| result.starts_with("ok") || result.starts_with("failed"))
+        .map(|(case, _)| Path::new(case))
+        .collect();
+
+    let mut skipped = case_files_for_this_platform();
+    skipped.retain(|case| !attempted.contains(&case.as_path()));
+    skipped.sort();
+    assert!(
+        skipped.is_empty(),
+        "these acceptance cases are skipped, so they check nothing: {skipped:#?}\n\
+         Look for status = \"skipped\", bin = \"ignore\" or a misspelt bin.name. See \
+         \"Case files\" in tests/acceptance/README.md.\n\
+         (If this names every case, trycmd's report may have changed its wording instead.)"
+    );
+}
+
+/// The compiled program these tests are part of, for running it again with other options.
+fn this_test_program() -> PathBuf {
+    std::env::current_exe().expect("cannot find the running test program")
+}
+
+/// Lists every case file that must run on this platform.
+fn case_files_for_this_platform() -> Vec<PathBuf> {
+    let cases = Path::new(CASES);
+    [cases.to_path_buf(), cases.join(std::env::consts::OS)]
+        .iter()
+        .filter(|folder| folder.is_dir())
+        .flat_map(|folder| {
+            std::fs::read_dir(folder)
+                .unwrap_or_else(|error| panic!("cannot list {}: {error}", folder.display()))
+        })
+        .map(|entry| entry.expect("cannot read a folder entry").path())
+        .filter(|path| path.extension().is_some_and(|found| found == "toml"))
+        .collect()
 }
 
 /// Lists every Rust file in `folder` and the folders inside it, except `cmd/`, which
