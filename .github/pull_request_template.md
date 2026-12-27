@@ -13,7 +13,7 @@
 <!-- In priority order. Tick each one, or write why it does not apply. -->
 
 - [ ] 1. The plain-English summary above matches the spec.
-- [ ] 2. Nothing under `tests/acceptance/` changed, or I have read every changed case file and asked for each change.
+- [ ] 2. Nothing under `tests/acceptance/`, nor the harness `tests/acceptance.rs`, changed, or I have read every changed case file, treated a harness change as high risk, and asked for each change.
 - [ ] 3. All acceptance cases pass on all three matrix legs (ubuntu-24.04, ubuntu-26.04, windows-2025).
 - [ ] 4. Surviving mutants in changed code: the coding agent explained each in plain English, and each is either fixed with a test or consciously accepted.
 - [ ] 5. No new dependency (check the `Cargo.lock` diff), or every new one was approved.
