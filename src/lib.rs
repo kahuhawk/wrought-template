@@ -19,12 +19,18 @@ use clap::Parser;
     about,
     long_about = None
 )]
-pub struct Cli {}
+pub struct Cli {
+    /// How many times to repeat the message.
+    #[arg(long, default_value = "1")]
+    pub repeat: String,
+}
 
 /// Runs the program for an already-parsed command line and returns the text
 /// to print on standard output.
-pub fn run(_cli: &Cli) -> String {
-    String::from("wrought-placeholder: nothing to do yet. Run with --help for usage.")
+pub fn run(cli: &Cli) -> String {
+    let times: usize = cli.repeat.parse().unwrap();
+    let message = "wrought-placeholder: nothing to do yet. Run with --help for usage.";
+    vec![message; times - 1].join("\n")
 }
 
 #[cfg(test)]
