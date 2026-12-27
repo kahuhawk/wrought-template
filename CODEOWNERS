@@ -7,6 +7,7 @@
 /docs/decisions/        @kahuhawk
 /.github/               @kahuhawk
 /deny.toml              @kahuhawk
+/.config/mutants.toml   @kahuhawk
 /AGENTS.md              @kahuhawk
 /CLAUDE.md              @kahuhawk
 /CODEOWNERS             @kahuhawk

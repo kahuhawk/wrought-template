@@ -87,6 +87,37 @@ fn every_integration_test_is_registered() {
     );
 }
 
+/// Fails if any acceptance test is marked `#[ignore]`, which would turn it off while
+/// the suite still passed.
+///
+/// It asks this compiled test program which of its tests are ignored, instead of
+/// searching the source, so it also sees a test ignored on this platform only.
+#[test]
+fn no_acceptance_test_is_ignored() {
+    let this_program = std::env::current_exe().expect("cannot find the running test program");
+    let output = std::process::Command::new(this_program)
+        .args(["--list", "--ignored", "--format", "terse"])
+        .output()
+        .expect("cannot start the test program to list its ignored tests");
+    assert!(
+        output.status.success(),
+        "listing the ignored tests failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let listing = String::from_utf8_lossy(&output.stdout);
+    let ignored: Vec<&str> = listing
+        .lines()
+        .filter_map(|line| line.trim().strip_suffix(": test"))
+        .collect();
+    assert!(
+        ignored.is_empty(),
+        "these acceptance tests are marked #[ignore], so they would never run: {ignored:#?}\n\
+         Remove #[ignore]. An unfinished test must fail; see \"Integration tests\" in \
+         tests/acceptance/README.md."
+    );
+}
+
 /// Lists every Rust file in `folder` and the folders inside it, except `cmd/`, which
 /// `every_file_in_cmd_is_used` checks and where a case may have Rust files as input.
 fn rust_files(folder: &Path) -> Vec<PathBuf> {

@@ -93,6 +93,10 @@ jobs:
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       # Includes the acceptance cases in tests/acceptance/.
       - run: cargo test --locked --all-features
+      # The same acceptance tests again, this time printing the name of every case, so a
+      # reviewer can check in the log that each one really ran on this system.
+      - name: List every acceptance case as it runs
+        run: cargo test --locked --all-features --test acceptance -- --nocapture
 
   coverage:
     name: coverage
@@ -149,7 +153,8 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           CARGO_TERM_COLOR: never
         run: |
-          args=(--cargo-arg=--locked)
+          # cargo-mutants doesn't look in .config/ by itself, so name the file here.
+          args=(--cargo-arg=--locked --config .config/mutants.toml)
           if [[ -n "$BASE_REF" ]]; then
             git diff "origin/$BASE_REF..." > "$RUNNER_TEMP/pr.diff"
             args+=(--in-diff "$RUNNER_TEMP/pr.diff")
