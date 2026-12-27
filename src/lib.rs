@@ -24,7 +24,7 @@ pub struct Cli {}
 /// Runs the program for an already-parsed command line and returns the text
 /// to print on standard output.
 pub fn run(_cli: &Cli) -> String {
-    String::from("wrought-placeholder: nothing to do yet. Run with --help for usage.")
+    String::from("wrought-placeholder: ready. Run with --help for usage.")
 }
 
 #[cfg(test)]
