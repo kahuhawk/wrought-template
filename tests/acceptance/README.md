@@ -170,9 +170,9 @@ criterion T1:
    mod acceptance_t1_connect_success;
    ```
 
-> **Warning: a test file that isn't registered never runs, and nothing tells you.** The
-> suite passes as if the file weren't there. After adding a test, check that its name
-> appears in the output of the test command below.
+A test file that isn't registered would never run, so the suite **fails** and names the
+file until its line is added. The same happens to a Rust file anywhere else in this folder
+outside `cmd/`.
 
 The test must get the program from `crate::program_under_test()`, which picks the same
 program the case files use:

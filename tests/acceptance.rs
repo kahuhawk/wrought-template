@@ -63,6 +63,52 @@ fn every_file_in_cmd_is_used() {
     );
 }
 
+/// Fails if a Rust test file would never run, because it is not registered in
+/// `integration/mod.rs` or is in the wrong folder.
+#[test]
+fn every_integration_test_is_registered() {
+    let integration = Path::new("tests/acceptance/integration");
+    let register = integration.join("mod.rs");
+    let registered: Vec<PathBuf> = std::fs::read_to_string(&register)
+        .expect("cannot read integration/mod.rs")
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("mod ")?.strip_suffix(';'))
+        .map(|name| integration.join(name).with_extension("rs"))
+        .collect();
+
+    let mut never_run = rust_files(Path::new("tests/acceptance"));
+    never_run.retain(|file| *file != register && !registered.contains(file));
+    never_run.sort();
+    assert!(
+        never_run.is_empty(),
+        "these test files would never run: {never_run:#?}\n\
+         Each must be directly in tests/acceptance/integration/ and have its own line in \
+         mod.rs there. See \"Integration tests\" in tests/acceptance/README.md."
+    );
+}
+
+/// Lists every Rust file in `folder` and the folders inside it, except `cmd/`, which
+/// `every_file_in_cmd_is_used` checks and where a case may have Rust files as input.
+fn rust_files(folder: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder)
+        .unwrap_or_else(|error| panic!("cannot list {}: {error}", folder.display()))
+    {
+        let path = entry.expect("cannot read a folder entry").path();
+        if path.is_dir() {
+            if path != Path::new(CASES) {
+                found.extend(rust_files(&path));
+            }
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("rs"))
+        {
+            found.push(path);
+        }
+    }
+    found
+}
+
 /// Lists what is in `folder` that is not a case, a file or folder belonging to a
 /// case, or one of the `allowed_folders`.
 fn unused_entries(folder: &Path, allowed_folders: &[&str]) -> Vec<PathBuf> {
