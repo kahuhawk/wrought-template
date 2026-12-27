@@ -1,0 +1,12 @@
+# A1. An unknown option is reported on stderr, with the usage line, and exits with code 2.
+bin.name = "wrought-placeholder"
+args = ["--bogus"]
+status.code = 2
+stdout = ""
+stderr = """
+error: unexpected argument '--bogus' found
+
+Usage: wrought-placeholder
+
+For more information, try '--help'.
+"""
