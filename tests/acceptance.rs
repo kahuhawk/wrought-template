@@ -1,21 +1,37 @@
-//! Runs every acceptance case under `tests/acceptance/`. See
-//! `tests/acceptance/README.md` for how cases are written.
+//! Runs the acceptance suite in `tests/acceptance/`. Its `README.md` holds the
+//! criteria and explains how to add a test.
 //!
-//! This file is the only Rust in the acceptance suite. To add a case, add a file
-//! under `tests/acceptance/cmd/`; this runner does not need to change.
+//! This runner does not need to change when a test is added: case files go in
+//! `tests/acceptance/cmd/`, and tests that need Rust code are registered in
+//! `tests/acceptance/integration/mod.rs`.
 
+use std::path::{Path, PathBuf};
+
+#[path = "acceptance/integration/mod.rs"]
+mod integration;
+
+/// Where the case files live, relative to the project folder.
+const CASES: &str = "tests/acceptance/cmd";
+
+/// Folders inside `CASES` for cases that apply to one platform only.
+const PLATFORM_FOLDERS: [&str; 2] = ["linux", "windows"];
+
+/// The program every acceptance test must run.
+///
+/// Normally this is the binary cargo just built. Setting `BIN_UNDER_TEST` selects
+/// another copy instead, such as the exact release artifact (spec section 9, step 3).
+pub(crate) fn program_under_test() -> PathBuf {
+    match std::env::var_os("BIN_UNDER_TEST") {
+        Some(path) => std::path::absolute(path).expect("BIN_UNDER_TEST must be a usable path"),
+        None => PathBuf::from(env!(concat!("CARGO_BIN_EXE_", env!("CARGO_PKG_NAME")))),
+    }
+}
+
+/// Runs every case file.
 #[test]
 fn acceptance() {
     let cases = trycmd::TestCases::new();
-
-    // By default the cases run the binary cargo just built. Setting
-    // BIN_UNDER_TEST runs them against another copy instead, such as the exact
-    // release artifact (spec section 9, step 3).
-    if let Some(path) = std::env::var_os("BIN_UNDER_TEST") {
-        let path = std::path::absolute(std::path::PathBuf::from(path))
-            .expect("BIN_UNDER_TEST must be a usable path");
-        cases.register_bin(env!("CARGO_PKG_NAME"), path);
-    }
+    cases.register_bin(env!("CARGO_PKG_NAME"), program_under_test());
 
     // Cases for every platform.
     cases.case("tests/acceptance/cmd/*.toml");
@@ -25,4 +41,97 @@ fn acceptance() {
     cases.case("tests/acceptance/cmd/linux/*.toml");
     #[cfg(windows)]
     cases.case("tests/acceptance/cmd/windows/*.toml");
+}
+
+/// Fails if `cmd/` holds anything the runner would otherwise skip without a word,
+/// such as a case with the wrong file type or in the wrong folder.
+#[test]
+fn every_file_in_cmd_is_used() {
+    let cases = Path::new(CASES);
+    let mut unused = unused_entries(cases, &PLATFORM_FOLDERS);
+    for platform in PLATFORM_FOLDERS {
+        let folder = cases.join(platform);
+        if folder.is_dir() {
+            unused.extend(unused_entries(&folder, &[]));
+        }
+    }
+    unused.sort();
+    assert!(
+        unused.is_empty(),
+        "the acceptance runner would ignore these: {unused:#?}\n\
+         See \"Case files\" in tests/acceptance/README.md for what belongs in cmd/."
+    );
+}
+
+/// Fails if a Rust test file would never run, because it is not registered in
+/// `integration/mod.rs` or is in the wrong folder.
+#[test]
+fn every_integration_test_is_registered() {
+    let integration = Path::new("tests/acceptance/integration");
+    let register = integration.join("mod.rs");
+    let registered: Vec<PathBuf> = std::fs::read_to_string(&register)
+        .expect("cannot read integration/mod.rs")
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("mod ")?.strip_suffix(';'))
+        .map(|name| integration.join(name).with_extension("rs"))
+        .collect();
+
+    let mut never_run = rust_files(Path::new("tests/acceptance"));
+    never_run.retain(|file| *file != register && !registered.contains(file));
+    never_run.sort();
+    assert!(
+        never_run.is_empty(),
+        "these test files would never run: {never_run:#?}\n\
+         Each must be directly in tests/acceptance/integration/ and have its own line in \
+         mod.rs there. See \"Integration tests\" in tests/acceptance/README.md."
+    );
+}
+
+/// Lists every Rust file in `folder` and the folders inside it, except `cmd/`, which
+/// `every_file_in_cmd_is_used` checks and where a case may have Rust files as input.
+fn rust_files(folder: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder)
+        .unwrap_or_else(|error| panic!("cannot list {}: {error}", folder.display()))
+    {
+        let path = entry.expect("cannot read a folder entry").path();
+        if path.is_dir() {
+            if path != Path::new(CASES) {
+                found.extend(rust_files(&path));
+            }
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("rs"))
+        {
+            found.push(path);
+        }
+    }
+    found
+}
+
+/// Lists what is in `folder` that is not a case, a file or folder belonging to a
+/// case, or one of the `allowed_folders`.
+fn unused_entries(folder: &Path, allowed_folders: &[&str]) -> Vec<PathBuf> {
+    let has_extension = |path: &Path, allowed: &[&str]| {
+        path.extension()
+            .is_some_and(|found| allowed.iter().any(|wanted| found == *wanted))
+    };
+    let is_used = |path: &Path| {
+        if path.is_dir() {
+            let is_allowed = path
+                .file_name()
+                .is_some_and(|name| allowed_folders.iter().any(|allowed| name == *allowed));
+            is_allowed
+                || (has_extension(path, &["in", "out"]) && path.with_extension("toml").is_file())
+        } else {
+            has_extension(path, &["toml"])
+                || (has_extension(path, &["stdin", "stdout", "stderr"])
+                    && path.with_extension("toml").is_file())
+        }
+    };
+    std::fs::read_dir(folder)
+        .unwrap_or_else(|error| panic!("cannot list {}: {error}", folder.display()))
+        .map(|entry| entry.expect("cannot read a folder entry").path())
+        .filter(|path| !is_used(path))
+        .collect()
 }

@@ -1,89 +1,218 @@
-# Acceptance tests
+# wrought-placeholder acceptance criteria
 
-These tests say what the program must do, in the engineer's own words. The coding
-agent must make them pass and must never change them without the engineer's approval
-(AGENTS.md). Every pull request that touches this folder gets read first (CODEOWNERS,
-PR checklist item 2).
+Brief: [docs/BRIEF.md](../../docs/BRIEF.md)
+Release: v0.1
 
-There are two parts: the **criteria** (below, plain English) and the **case files**
-(`cmd/`, one file per check). Every criterion should be covered by at least one case.
+These criteria say what the program must do, in the engineer's own words. Each one is
+checked by a test in this folder. The coding agent must make the tests pass and must
+never change anything here without the engineer's approval (AGENTS.md). How the tests
+work is explained [after the criteria](#how-the-tests-work).
 
-## Criteria
+## Command shape
 
-<!-- Write each behaviour the program must have, numbered, before any code is written:
-     inputs, expected output, error cases, and anything that differs between Linux and Windows. -->
+    wrought-placeholder --help
+    wrought-placeholder --version
 
-1. `wrought-placeholder --help` prints a one-line description, the usage line and the list
-   of options, and exits successfully. Case: `cmd/help.toml`.
-2. `wrought-placeholder --version` prints the program name followed by its version number,
-   and exits successfully. Case: `cmd/version.toml`.
+`-h` and `-V` are short forms of the same options.
 
-## How a case file works
+## Exit codes
 
-Each case is a small `.toml` file in `cmd/` that names the program, the arguments to
-give it, and what should happen:
+| Code | Meaning |
+|---|---|
+| 0 | Success |
+| 2 | Usage error |
+
+## Output rules
+
+- Results go to stdout; errors and warnings go to stderr.
+- No colour when output is not a terminal.
+- Messages use the program's plain name on every platform (no `.exe`).
+
+## Usage
+
+Status: AGREED
+
+A1. Unknown option
+
+    Command: `wrought-placeholder --bogus`
+    stdout: (empty)
+    stderr:
+        error: unexpected argument '--bogus' found
+
+        Usage: wrought-placeholder
+
+        For more information, try '--help'.
+    Exit: 2
+
+Test: `cmd/A1-unknown-option.toml`
+
+A2. Help
+
+    Command: `wrought-placeholder --help`
+    stdout:
+        {{description}}
+
+        Usage: wrought-placeholder
+
+        Options:
+          -h, --help     Print help
+          -V, --version  Print version
+    stderr: (empty)
+    Exit: 0
+    Varies: description is exactly the one-line description in Cargo.toml.
+
+Test: `cmd/help.toml`, with the complete expected text in `cmd/help.stdout`
+
+A3. Version
+
+    Command: `wrought-placeholder --version`
+    stdout: `wrought-placeholder {{version}}`
+    stderr: (empty)
+    Exit: 0
+    Varies: version is the program's version number. The test accepts any text here, so
+            a new release doesn't need to change it.
+
+Test: `cmd/version.toml`
+
+---
+
+# How the tests work
+
+## Writing criteria
+
+- **IDs are permanent.** Each capability has a letter and each case a number (`A1`, `T3`).
+  Never reuse or renumber one. A dropped case stays as `X3. (removed in v0.2: reason)`,
+  with no test behind it.
+- **Status is per capability:** `DRAFT` until every open question (`DECIDE:`) that affects
+  it is answered, then `AGREED`. Work on a capability starts only when it is `AGREED`.
+- **Every case gives stdout, stderr and Exit.** Write `(empty)` for a stream that must
+  contain nothing.
+- **Expected text is literal,** except for a `{{name}}`, which marks a part that varies and
+  is explained in a `Varies:` line. Angle brackets are ordinary characters.
+- **Programs with a window, and servers,** use the same IDs with `Given:`, `When:`,
+  `Then:` and `Check:` lines instead.
+
+The Wrought guide, section 12.2, has the full template and the optional lines.
+
+## Who writes the tests
+
+The engineer always writes the criteria. The tests are written by the engineer, or [L3]
+drafted from the criteria by a test-drafting agent from a different model family than the
+one writing the code, and never by the implementing agent. (Without a test-drafting
+agent, the coding agent may draft tests for programs with a window and for servers, in a
+separate commit before the code.) The engineer reads every drafted test, corrects it, and
+commits it *before* implementation starts.
+
+A new test for behaviour that isn't built yet will fail. That's expected: the coding
+agent's job is to make it pass.
+
+There are two kinds of test. Use a case file wherever it can check the whole criterion,
+and an integration test for the rest.
+
+## Case files
+
+A case file is a small `.toml` file that names the program, the arguments to give it, and
+what should happen. The runner finds them by itself, but only in these places:
+
+| Folder | Runs on |
+|---|---|
+| `cmd/` | Every platform |
+| `cmd/linux/` | Linux only |
+| `cmd/windows/` | Windows only |
+
+Only files ending in `.toml` are cases. Other file types (`.md`, `.trycmd`) and other
+folders are not. So that nothing is skipped silently, the suite **fails** if it finds
+anything in these folders except cases and the files that belong to them:
+
+| Next to `T1-example.toml` | What it is |
+|---|---|
+| `T1-example.stdout`, `.stderr` | Expected output, when it's too long to put in the case itself |
+| `T1-example.stdin` | Input to give the program |
+| `T1-example.in/` | Folder of files to start in |
+| `T1-example.out/` | Files that must exist afterwards |
+
+Start the name with the criterion's ID, as in `T1-connect-success.toml`. (`help.toml` and
+`version.toml` are older than this rule. They keep their names because `wrought-new`, the
+tool that creates new projects, looks for `help.stdout`.)
 
 ```toml
-# What this case checks, in one line.
+# A3. What this case checks, in one line.
 bin.name = "wrought-placeholder"   # the program to run
-args = ["--version"]            # its arguments, one per quoted item
-status = "success"              # or "failed", or a specific exit code: status.code = 2
+args = ["--version"]               # its arguments, one per quoted item
+status.code = 0                    # the exact exit code
 stdout = """
 wrought-placeholder [..]
 """
-stderr = ""                     # "" means "must print nothing on stderr"
+stderr = ""                        # "" means "must print nothing on stderr"
 ```
 
-- **Expected output** goes either inline (`stdout = """..."""`, as above) or in a file
-  next to the case with the same name and the ending `.stdout` (for example
-  `help.toml` + `help.stdout`). Use the separate file when the output is more than a
-  few lines. `.stderr` works the same way for error output.
-- **Input**: `stdin = "..."`, or a `.stdin` file next to the case.
-- **Environment variables**: `env.add.NAME = "value"`.
-- **Parts that legitimately vary** (version numbers, timestamps, temporary paths) are
-  written as `[..]`, which matches anything on that line. A line containing only `...`
-  matches any number of whole lines. Use both sparingly: everything else must match
-  exactly.
+- **State both `stdout` and `stderr`.** One you leave out is not checked at all.
+- **`[..]`** matches anything within a line. Use it only for a `{{name}}` where any text
+  is acceptable. If the value must meet a condition, write an integration test.
+- **Environment variables:** `env.add.NAME = "value"`.
+- **Working folder:** add `fs.sandbox = true` to start in a fresh, empty temporary folder.
+  Without it, and without a `.in/` folder, the program starts in the project folder.
 - **Line endings** are normalised, so the same case passes on Linux and Windows.
-- Leave out `stdout` or `stderr` entirely if you don't care what they contain.
+- **Never use `status = "skipped"`.** It turns the case off, and the suite still passes.
 
-## Adding a case
+## Integration tests
 
-Add a new `.toml` file (and its `.stdout`, if any) to `cmd/`. No code changes are
-needed: `tests/acceptance.rs` runs every case it finds. Then run:
+These are for criteria a case file can't check, such as those that need a server running
+or a value within a range. They are written in Rust, in `integration/`. To add one for
+criterion T1:
+
+1. Create `integration/acceptance_t1_connect_success.rs`. The name is always
+   `acceptance_<id>_<short_name>.rs`, all in lower case, including the ID. Give the test
+   inside it the same name.
+2. Register it by adding one line to `integration/mod.rs`, in alphabetical order:
+
+   ```rust
+   mod acceptance_t1_connect_success;
+   ```
+
+A test file that isn't registered would never run, so the suite **fails** and names the
+file until its line is added. The same happens to a Rust file anywhere else in this folder
+outside `cmd/`.
+
+The test must get the program from `crate::program_under_test()`, which picks the same
+program the case files use:
+
+```rust
+//! T1. Quote the criterion here.
+
+use std::process::Command;
+
+#[test]
+fn acceptance_t1_connect_success() {
+    let output = Command::new(crate::program_under_test())
+        .arg("--version")
+        .output()
+        .expect("the program should start");
+
+    assert_eq!(output.status.code(), Some(0));
+    assert!(output.stdout.starts_with(b"wrought-placeholder "));
+    assert!(output.stderr.is_empty());
+}
+```
+
+**An unfinished test must fail,** never pass or be ignored. Until it can check the
+criterion, its body is this one line, with the criterion's ID:
+
+```rust
+panic!("acceptance criterion T1 not yet implemented");
+```
+
+Reusable test equipment, such as a local test server, belongs outside this folder.
+
+## Running the tests
 
 ```sh
 cargo test --locked --test acceptance
 ```
 
-A new case for a behaviour that isn't built yet will fail. That's expected: the
-agent's job is to make it pass.
-
-## Platform-specific cases
-
-Put cases that should only run on one operating system in `cmd/linux/` or
-`cmd/windows/`. Everything directly in `cmd/` runs on both.
-
-## Who writes the case files
-
-The engineer always writes the criteria above. The case files are written by the
-engineer, or [L3] drafted from the criteria by a test-drafting agent from a different
-model family than the one writing the code, and never by the implementing agent. The
-engineer reads every drafted case, corrects it, and commits it in their own commit
-*before* implementation starts.
-
-## Testing a release binary
-
-By default the cases run the binary `cargo` just built. Setting `BIN_UNDER_TEST` runs
-them against another copy instead, such as a downloaded release artifact:
+This runs both kinds against the program `cargo` just built. Setting `BIN_UNDER_TEST` runs
+them against another copy instead, such as a downloaded release:
 
 ```sh
 BIN_UNDER_TEST=/path/to/wrought-placeholder cargo test --locked --test acceptance
 ```
-
-## GUI and server programs
-
-Their behaviour can't be checked by running a command and reading its output. Write the
-criteria as a numbered list above as usual. The agent then implements each one as a
-named test (`acceptance_01_...`, `acceptance_02_...`), and you check that the names and
-the list of passing tests match your criteria.
