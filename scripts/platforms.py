@@ -2,10 +2,12 @@
 """Reads wrought.toml, the list of this project's platforms (spec section 3.1).
 
 The only reader of that file. CI and scripts/setup-repo.sh both use it, so they can't
-disagree about what is tested or which checks are required.
+disagree about what is tested or which checks are required. wrought-new asks it which
+runners are known.
 
 Usage:  scripts/platforms.py matrix <file>   for CI: runners=[...] and containers=[...]
         scripts/platforms.py checks <file>   the required test checks, one per line
+        scripts/platforms.py known           the runners Wrought knows, one per line
 Needs:  Python 3.11 or newer; nothing else.
 Exit status: 0 = fine; 1 = something is wrong with the file; 2 = wrong usage.
 
@@ -32,8 +34,8 @@ IMAGE = re.compile(
 )
 MOVES = re.compile(r"(^|[._-])latest($|[._-])", re.IGNORECASE)
 
-# GitHub's runners, from the table in spec section 3.1. wrought-new has the same list: update
-# all three together. A project needn't wait for that: see "unlisted" in wrought.toml.
+# GitHub's runners, from the table in spec section 3.1: update both together. This is the
+# only list in code. A project needn't wait for it: see "unlisted" in wrought.toml.
 KNOWN_RUNNERS = [
     "ubuntu-26.04", "ubuntu-26.04-arm", "ubuntu-24.04", "ubuntu-24.04-arm",
     "ubuntu-22.04", "ubuntu-22.04-arm", "ubuntu-slim",
@@ -245,8 +247,11 @@ def fail(name, problems):
 
 
 def main():
+    if sys.argv[1:] == ["known"]:
+        print("\n".join(KNOWN_RUNNERS))
+        return
     if len(sys.argv) != 3 or sys.argv[1] not in ("matrix", "checks"):
-        print("usage: scripts/platforms.py matrix|checks <file>", file=sys.stderr)
+        print("usage: scripts/platforms.py matrix|checks <file>, or scripts/platforms.py known", file=sys.stderr)
         sys.exit(2)
     path = sys.argv[2]
     name = os.path.basename(path)
