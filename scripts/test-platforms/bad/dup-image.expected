@@ -1,0 +1,2 @@
+error: dup-image.toml can't be used:
+  - [[test.container]] entry 2: "fedora:43" is listed twice, which would give two checks the same name.

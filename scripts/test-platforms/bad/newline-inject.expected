@@ -1,0 +1,2 @@
+error: newline-inject.toml can't be used:
+  - runners: "a\nrunners=[]" is not a runner label. One looks like "ubuntu-26.04".

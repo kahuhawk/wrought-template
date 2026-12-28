@@ -1,0 +1,5 @@
+runners=["ubuntu-24.04", "ubuntu-26.04", "windows-2025"]
+containers=[]
+lint-and-test (ubuntu-24.04)
+lint-and-test (ubuntu-26.04)
+lint-and-test (windows-2025)

@@ -1,0 +1,4 @@
+runners=["ubuntu-26.04"]
+containers=[{"runner": "ubuntu-26.04", "image": "fedora@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]
+lint-and-test (ubuntu-26.04)
+container-test (fedora@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)

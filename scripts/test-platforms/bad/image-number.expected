@@ -1,0 +1,2 @@
+error: image-number.toml can't be used:
+  - [[test.container]] entry 1: image must be text in quotes, not 43.

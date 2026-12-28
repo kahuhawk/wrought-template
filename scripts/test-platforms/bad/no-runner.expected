@@ -1,0 +1,2 @@
+error: no-runner.toml can't be used:
+  - [[test.container]] entry 1 has no runner.

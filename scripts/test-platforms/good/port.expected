@@ -1,0 +1,4 @@
+runners=["ubuntu-26.04"]
+containers=[{"runner": "ubuntu-26.04", "image": "localhost:5000/x/y:1"}]
+lint-and-test (ubuntu-26.04)
+container-test (localhost:5000/x/y:1)

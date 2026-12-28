@@ -121,8 +121,10 @@ what should happen. The runner finds them by itself, but only in these places:
 | `cmd/windows/` | Windows only |
 | `cmd/<os>/` | Only the system Rust calls `<os>`: `macos`, `freebsd` and so on, in lower case |
 
-A platform's cases only run if the project is tested on that platform, so check that
-`wrought.toml` lists a runner for it. Nothing warns you if it doesn't.
+A platform's cases only run if the project is tested on that platform. So the suite
+**fails**, naming the folder, if a platform has cases but `wrought.toml` lists no test
+runner or container for it. It goes by the words in the runner's label: `ubuntu` means
+Linux, and any other system must appear by its own name, as in `macos-26`.
 
 Only files ending in `.toml` are cases. Other file types (`.md`, `.trycmd`) and other
 folders are not. So that nothing is skipped silently, the suite **fails** if it finds

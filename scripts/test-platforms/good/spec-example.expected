@@ -1,0 +1,7 @@
+runners=["ubuntu-24.04", "ubuntu-26.04", "windows-2025"]
+containers=[{"runner": "ubuntu-26.04", "image": "fedora:43"}, {"runner": "ubuntu-26.04", "image": "registry.access.redhat.com/ubi9/ubi:9.9"}]
+lint-and-test (ubuntu-24.04)
+lint-and-test (ubuntu-26.04)
+lint-and-test (windows-2025)
+container-test (fedora:43)
+container-test (registry.access.redhat.com/ubi9/ubi:9.9)

@@ -126,6 +126,7 @@ whether the code is good.
 | `.github/workflows/ci.yml` | The automatic checks GitHub runs on every pull request, plus a daily dependency check and weekly mutation testing. |
 | `scripts/setup-repo.sh` | Applies the GitHub settings that make those checks compulsory. Run once per project, and again whenever the systems in `wrought.toml` change (that file says when). |
 | `scripts/platforms.py` | Reads `wrought.toml` for the automatic checks and for `setup-repo.sh`, and explains any mistake in it. |
+| `scripts/test-platforms.py` | Tests that reader on the good and bad example files in `scripts/test-platforms/`. The automatic checks run it. |
 | `scripts/container-test.sh` | Runs the tests inside another Linux distribution, for projects that list one in `wrought.toml`. |
 | `.github/dependabot.yml` | Proposes weekly dependency updates as pull requests. |
 | `.githooks/pre-push` | Runs the main checks on your machine before each push. |

@@ -1,0 +1,4 @@
+runners=["ubuntu-26.04", "macos-26"]
+containers=[]
+lint-and-test (ubuntu-26.04)
+lint-and-test (macos-26)

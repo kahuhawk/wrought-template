@@ -1,0 +1,40 @@
+# This project's platforms. CI and the ruleset read this file; so will the release pipeline.
+
+[test]
+runners = ["ubuntu-24.04", "ubuntu-26.04", "windows-2025"]   # every PR is tested on each
+
+[[release]]
+target = "x86_64-unknown-linux-musl"   # what to build
+runner = "ubuntu-24.04"                # where to build it
+
+[[release]]
+target = "x86_64-pc-windows-msvc"
+runner = "windows-2025"
+
+# Optional: test inside other Linux distributions, in containers on a Linux runner
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "fedora:43"
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "registry.access.redhat.com/ubi9/ubi:9.9"   # Red Hat's free base image; always pin a tag
+
+# Optional: installers and packages, built from the release binaries
+
+[[package]]
+format = "deb"                         # Debian, Ubuntu: apt install
+test_image = "ubuntu:26.04"
+
+[[package]]
+format = "rpm"                         # Fedora, Red Hat: dnf install
+test_image = "fedora:43"
+
+[[package]]
+format = "msi"                         # Windows installer (works unsigned, with a SmartScreen warning)
+test_runner = "windows-2025"
+
+[[package]]
+format = "msix"                        # Windows' modern format: needs signing (section 9, step 4)
+test_runner = "windows-2025"

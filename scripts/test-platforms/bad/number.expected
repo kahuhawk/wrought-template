@@ -1,0 +1,2 @@
+error: number.toml can't be used:
+  - runners: 26 is not a runner label. One looks like "ubuntu-26.04".

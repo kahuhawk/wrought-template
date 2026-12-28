@@ -1,0 +1,2 @@
+[test]
+runners = ["Ubuntu-26.04"]

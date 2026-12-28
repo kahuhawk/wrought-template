@@ -1,0 +1,2 @@
+error: empty.toml can't be used:
+  - it lists no test runners. Under [test], add a line such as: runners = ["ubuntu-26.04"]

@@ -1,0 +1,2 @@
+error: option.toml can't be used:
+  - [[test.container]] entry 1: "--privileged" is not a container image. One looks like "fedora:43".

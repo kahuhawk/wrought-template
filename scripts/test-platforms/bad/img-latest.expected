@@ -1,0 +1,2 @@
+error: img-latest.toml can't be used:
+  - [[test.container]] entry 1: "fedora:latest" is not allowed, because what "latest" means changes. Name an exact version, such as "fedora:43".

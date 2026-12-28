@@ -1,0 +1,2 @@
+error: typo-top.toml can't be used:
+  - the file has an unknown setting, "packages". Allowed: test, release, package.

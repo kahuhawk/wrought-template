@@ -1,0 +1,6 @@
+[test]
+runners = ["ubuntu-26.04"]
+
+[[release]]
+target = "linux"
+runner = "windows-latest"

@@ -1,0 +1,3 @@
+error: release-bad.toml can't be used:
+  - [[release]] entry 1: "windows-latest" is not allowed, because GitHub changes what "latest" means. Name an exact version, such as "ubuntu-26.04".
+  - [[release]] entry 1: "linux" is not a Rust target. One looks like "x86_64-unknown-linux-musl".

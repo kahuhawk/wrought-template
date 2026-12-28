@@ -1,0 +1,5 @@
+[test]
+runners = ["ubuntu-26.04"]
+
+[[package]]
+format = "deb"

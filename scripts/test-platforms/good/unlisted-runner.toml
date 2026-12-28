@@ -1,0 +1,2 @@
+[test]
+runners = ["ubuntu-26.04", { label = "ubuntu-28.04", unlisted = true }]

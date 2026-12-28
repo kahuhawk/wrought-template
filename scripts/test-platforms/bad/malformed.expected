@@ -1,0 +1,2 @@
+error: malformed.toml can't be used:
+  - it isn't valid TOML, so check for a missing quote, comma or bracket ([..]).

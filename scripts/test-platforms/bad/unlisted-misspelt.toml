@@ -1,0 +1,2 @@
+[test]
+runners = [{ label = "ubuntu-28.04", unlited = true }]

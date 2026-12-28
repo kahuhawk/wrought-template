@@ -1,0 +1,6 @@
+[test]
+runners = ["ubuntu-26.04"]
+
+[[package]]
+format = "deb"
+test_runner = "windows-2025"

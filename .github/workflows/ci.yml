@@ -42,6 +42,9 @@ jobs:
       - name: Read the systems to test on from wrought.toml
         id: read
         run: scripts/platforms.py matrix wrought.toml >> "$GITHUB_OUTPUT"
+      # Also stops the test jobs if it fails, so a broken reader can't merge.
+      - name: Does the reader still accept good files and refuse bad ones?
+        run: scripts/test-platforms.py
 
   fmt:
     name: fmt

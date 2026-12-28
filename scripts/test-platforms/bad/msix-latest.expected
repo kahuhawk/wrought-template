@@ -1,0 +1,2 @@
+error: msix-latest.toml can't be used:
+  - [[package]] entry 1: "windows-latest" is not allowed, because GitHub changes what "latest" means. Name an exact version, such as "ubuntu-26.04".

@@ -1,0 +1,6 @@
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "localhost:5000/x/y:1"

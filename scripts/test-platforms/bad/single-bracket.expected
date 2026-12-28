@@ -1,0 +1,2 @@
+error: single-bracket.toml can't be used:
+  - write each container entry under its own [[test.container]] line, with two square brackets.
