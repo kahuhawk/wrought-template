@@ -9,7 +9,7 @@ Usage:  scripts/platforms.py matrix <file>   for CI: runners=[...] and container
 Needs:  Python 3.11 or newer; nothing else.
 Exit status: 0 = fine; 1 = something is wrong with the file; 2 = wrong usage.
 
-scripts/test-platforms.py tests it. After changing a rule here, add or change a file there.
+scripts/test-platforms.py tests it. After changing a rule here, add or change an example there.
 """
 
 import difflib

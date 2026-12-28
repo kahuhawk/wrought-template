@@ -1,2 +1,0 @@
-error: unlisted-msi-on-linux.toml can't be used:
-  - [[package]] entry 1: msi needs a Windows runner, such as "windows-2025", not "ubuntu-28.04".

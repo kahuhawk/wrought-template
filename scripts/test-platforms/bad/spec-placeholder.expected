@@ -1,2 +1,0 @@
-error: spec-placeholder.toml can't be used:
-  - [[test.container]] entry 2: "registry.access.redhat.com/ubi9/ubi:<tag>" is not a container image. One looks like "fedora:43".

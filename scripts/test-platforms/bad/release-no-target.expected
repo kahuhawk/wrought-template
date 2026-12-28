@@ -1,2 +1,0 @@
-error: release-no-target.toml can't be used:
-  - [[release]] entry 1 has no target.

@@ -1,2 +1,0 @@
-[test]
-runners = [{ label = "ubuntu-latest", unlisted = true }]

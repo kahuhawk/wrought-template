@@ -1,0 +1,189 @@
+=== arm mac
+[test]
+runners = ["ubuntu-26.04-arm", "macos-26", "windows-11-arm"]
+--- prints
+runners=["ubuntu-26.04-arm", "macos-26", "windows-11-arm"]
+containers=[]
+lint-and-test (ubuntu-26.04-arm)
+lint-and-test (macos-26)
+lint-and-test (windows-11-arm)
+
+=== digest and latest
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "fedora:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+--- prints
+runners=["ubuntu-26.04"]
+containers=[{"runner": "ubuntu-26.04", "image": "fedora:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]
+lint-and-test (ubuntu-26.04)
+container-test (fedora:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)
+
+=== digest
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "fedora@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+--- prints
+runners=["ubuntu-26.04"]
+containers=[{"runner": "ubuntu-26.04", "image": "fedora@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]
+lint-and-test (ubuntu-26.04)
+container-test (fedora@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)
+
+=== every known runner
+[test]
+runners = [
+    "ubuntu-26.04",
+    "ubuntu-26.04-arm",
+    "ubuntu-24.04",
+    "ubuntu-24.04-arm",
+    "ubuntu-22.04",
+    "ubuntu-22.04-arm",
+    "ubuntu-slim",
+    "windows-2025",
+    "windows-2025-vs2026",
+    "windows-2022",
+    "windows-11-arm",
+    "windows-11-vs2026-arm",
+    "macos-26",
+    "macos-26-intel",
+    "macos-26-large",
+    "macos-15",
+    "macos-15-intel",
+]
+--- prints
+runners=["ubuntu-26.04", "ubuntu-26.04-arm", "ubuntu-24.04", "ubuntu-24.04-arm", "ubuntu-22.04", "ubuntu-22.04-arm", "ubuntu-slim", "windows-2025", "windows-2025-vs2026", "windows-2022", "windows-11-arm", "windows-11-vs2026-arm", "macos-26", "macos-26-intel", "macos-26-large", "macos-15", "macos-15-intel"]
+containers=[]
+lint-and-test (ubuntu-26.04)
+lint-and-test (ubuntu-26.04-arm)
+lint-and-test (ubuntu-24.04)
+lint-and-test (ubuntu-24.04-arm)
+lint-and-test (ubuntu-22.04)
+lint-and-test (ubuntu-22.04-arm)
+lint-and-test (ubuntu-slim)
+lint-and-test (windows-2025)
+lint-and-test (windows-2025-vs2026)
+lint-and-test (windows-2022)
+lint-and-test (windows-11-arm)
+lint-and-test (windows-11-vs2026-arm)
+lint-and-test (macos-26)
+lint-and-test (macos-26-intel)
+lint-and-test (macos-26-large)
+lint-and-test (macos-15)
+lint-and-test (macos-15-intel)
+
+=== port
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "localhost:5000/x/y:1"
+--- prints
+runners=["ubuntu-26.04"]
+containers=[{"runner": "ubuntu-26.04", "image": "localhost:5000/x/y:1"}]
+lint-and-test (ubuntu-26.04)
+container-test (localhost:5000/x/y:1)
+
+=== spec example
+# This project's platforms. CI and the ruleset read this file; so will the release pipeline.
+
+[test]
+runners = ["ubuntu-24.04", "ubuntu-26.04", "windows-2025"]   # every PR is tested on each
+
+[[release]]
+target = "x86_64-unknown-linux-musl"   # what to build
+runner = "ubuntu-24.04"                # where to build it
+
+[[release]]
+target = "x86_64-pc-windows-msvc"
+runner = "windows-2025"
+
+# Optional: test inside other Linux distributions, in containers on a Linux runner
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "fedora:43"
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "registry.access.redhat.com/ubi9/ubi:9.9"   # Red Hat's free base image; always pin a tag
+
+# Optional: installers and packages, built from the release binaries
+
+[[package]]
+format = "deb"                         # Debian, Ubuntu: apt install
+test_image = "ubuntu:26.04"
+
+[[package]]
+format = "rpm"                         # Fedora, Red Hat: dnf install
+test_image = "fedora:43"
+
+[[package]]
+format = "msi"                         # Windows installer (works unsigned, with a SmartScreen warning)
+test_runner = "windows-2025"
+
+[[package]]
+format = "msix"                        # Windows' modern format: needs signing (section 9, step 4)
+test_runner = "windows-2025"
+--- prints
+runners=["ubuntu-24.04", "ubuntu-26.04", "windows-2025"]
+containers=[{"runner": "ubuntu-26.04", "image": "fedora:43"}, {"runner": "ubuntu-26.04", "image": "registry.access.redhat.com/ubi9/ubi:9.9"}]
+lint-and-test (ubuntu-24.04)
+lint-and-test (ubuntu-26.04)
+lint-and-test (windows-2025)
+container-test (fedora:43)
+container-test (registry.access.redhat.com/ubi9/ubi:9.9)
+
+=== today
+[test]
+runners = ["ubuntu-24.04", "ubuntu-26.04", "windows-2025"]
+--- prints
+runners=["ubuntu-24.04", "ubuntu-26.04", "windows-2025"]
+containers=[]
+lint-and-test (ubuntu-24.04)
+lint-and-test (ubuntu-26.04)
+lint-and-test (windows-2025)
+
+=== unlisted but known
+[test]
+runners = [{ label = "ubuntu-26.04", unlisted = true }, { label = "macos-26" }]
+--- prints
+runners=["ubuntu-26.04", "macos-26"]
+containers=[]
+lint-and-test (ubuntu-26.04)
+lint-and-test (macos-26)
+
+=== unlisted elsewhere
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = { label = "ubuntu-28.04", unlisted = true }
+image = "fedora:43"
+
+[[release]]
+target = "x86_64-pc-windows-msvc"
+runner = { label = "windows-2028", unlisted = true }
+
+[[package]]
+format = "msi"
+test_runner = { label = "windows-2028", unlisted = true }
+--- prints
+runners=["ubuntu-26.04"]
+containers=[{"runner": "ubuntu-28.04", "image": "fedora:43"}]
+lint-and-test (ubuntu-26.04)
+container-test (fedora:43)
+
+=== unlisted runner
+[test]
+runners = ["ubuntu-26.04", { label = "ubuntu-28.04", unlisted = true }]
+--- prints
+runners=["ubuntu-26.04", "ubuntu-28.04"]
+containers=[]
+lint-and-test (ubuntu-26.04)
+lint-and-test (ubuntu-28.04)

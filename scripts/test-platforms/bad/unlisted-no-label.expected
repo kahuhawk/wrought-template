@@ -1,2 +1,0 @@
-error: unlisted-no-label.toml can't be used:
-  - runners: a runner in curly brackets needs a label, such as label = "ubuntu-26.04".

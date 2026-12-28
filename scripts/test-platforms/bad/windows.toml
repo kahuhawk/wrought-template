@@ -1,6 +1,0 @@
-[test]
-runners = ["ubuntu-26.04"]
-
-[[test.container]]
-runner = "windows-2025"
-image = "fedora:43"

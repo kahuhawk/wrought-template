@@ -1,2 +1,0 @@
-error: repeat.toml can't be used:
-  - [[package]] entry 2 repeats an earlier entry.

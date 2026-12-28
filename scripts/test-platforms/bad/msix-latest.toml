@@ -1,6 +1,0 @@
-[test]
-runners = ["ubuntu-26.04"]
-
-[[package]]
-format = "msix"
-test_runner = "windows-latest"

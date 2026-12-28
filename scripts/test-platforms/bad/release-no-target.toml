@@ -1,5 +1,0 @@
-[test]
-runners = ["ubuntu-26.04"]
-
-[[release]]
-runner = "ubuntu-24.04"

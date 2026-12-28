@@ -1,5 +1,0 @@
-runners=["ubuntu-26.04-arm", "macos-26", "windows-11-arm"]
-containers=[]
-lint-and-test (ubuntu-26.04-arm)
-lint-and-test (macos-26)
-lint-and-test (windows-11-arm)

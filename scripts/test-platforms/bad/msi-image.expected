@@ -1,2 +1,0 @@
-error: msi-image.toml can't be used:
-  - [[package]] entry 1: msi is tested with test_runner, not test_image.

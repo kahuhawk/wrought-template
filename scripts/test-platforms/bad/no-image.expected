@@ -1,2 +1,0 @@
-error: no-image.toml can't be used:
-  - [[test.container]] entry 1 has no image.

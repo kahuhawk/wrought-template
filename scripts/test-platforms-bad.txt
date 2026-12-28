@@ -1,0 +1,485 @@
+=== arm
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04-arm"
+image = "fedora:43"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 1: containers need an Intel/AMD Ubuntu runner, such as "ubuntu-26.04", not "ubuntu-26.04-arm".
+
+=== deb none
+[test]
+runners = ["ubuntu-26.04"]
+
+[[package]]
+format = "deb"
+--- says
+error: wrought.toml can't be used:
+  - [[package]] entry 1 has no test_image.
+
+=== deb runner
+[test]
+runners = ["ubuntu-26.04"]
+
+[[package]]
+format = "deb"
+test_runner = "windows-2025"
+--- says
+error: wrought.toml can't be used:
+  - [[package]] entry 1: deb is tested with test_image, not test_runner.
+
+=== deb untagged
+[test]
+runners = ["ubuntu-26.04"]
+
+[[package]]
+format = "deb"
+test_image = "ubuntu"
+--- says
+error: wrought.toml can't be used:
+  - [[package]] entry 1: "ubuntu" has no version tag, so it would change under you. Add one, such as "fedora:43".
+
+=== dup image
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "fedora:43"
+
+[[test.container]]
+runner = "ubuntu-24.04"
+image = "fedora:43"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 2: "fedora:43" is listed twice, which would give two checks the same name.
+
+=== empty list
+[test]
+runners = []
+--- says
+error: wrought.toml can't be used:
+  - it lists no test runners. Under [test], add a line such as: runners = ["ubuntu-26.04"]
+
+=== empty
+--- says
+error: wrought.toml can't be used:
+  - it lists no test runners. Under [test], add a line such as: runners = ["ubuntu-26.04"]
+
+=== format
+[test]
+runners = ["ubuntu-26.04"]
+
+[[package]]
+format = "snap"
+test_image = "ubuntu:26.04"
+--- says
+error: wrought.toml can't be used:
+  - [[package]] entry 1: the format must be deb, rpm, msi or msix, not "snap".
+
+=== image number
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = 43
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 1: image must be text in quotes, not 43.
+
+=== img latest
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "fedora:latest"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 1: "fedora:latest" is not allowed, because what "latest" means changes. Name an exact version, such as "fedora:43".
+
+=== latest large
+[test]
+runners = ["macos-latest-large"]
+--- says
+error: wrought.toml can't be used:
+  - runners: "macos-latest-large" is not allowed, because GitHub changes what "latest" means. Name an exact version, such as "ubuntu-26.04".
+
+=== latest
+[test]
+runners = ["ubuntu-latest"]
+--- says
+error: wrought.toml can't be used:
+  - runners: "ubuntu-latest" is not allowed, because GitHub changes what "latest" means. Name an exact version, such as "ubuntu-26.04".
+
+=== malformed
+[test]
+runners = ["ubuntu-26.04"
+--- says
+error: wrought.toml can't be used:
+  - it isn't valid TOML, so check for a missing quote, comma or bracket ([..]).
+
+=== msi image
+[test]
+runners = ["ubuntu-26.04"]
+
+[[package]]
+format = "msi"
+test_image = "fedora:43"
+--- says
+error: wrought.toml can't be used:
+  - [[package]] entry 1: msi is tested with test_runner, not test_image.
+
+=== msi linux
+[test]
+runners = ["ubuntu-26.04"]
+
+[[package]]
+format = "msi"
+test_runner = "ubuntu-26.04"
+--- says
+error: wrought.toml can't be used:
+  - [[package]] entry 1: msi needs a Windows runner, such as "windows-2025", not "ubuntu-26.04".
+
+=== msix latest
+[test]
+runners = ["ubuntu-26.04"]
+
+[[package]]
+format = "msix"
+test_runner = "windows-latest"
+--- says
+error: wrought.toml can't be used:
+  - [[package]] entry 1: "windows-latest" is not allowed, because GitHub changes what "latest" means. Name an exact version, such as "ubuntu-26.04".
+
+=== newline inject
+[test]
+runners = ["a\nrunners=[]"]
+--- says
+error: wrought.toml can't be used:
+  - runners: "a\nrunners=[]" is not a runner label. One looks like "ubuntu-26.04".
+
+=== no image
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 1 has no image.
+
+=== no runner
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+image = "fedora:43"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 1 has no runner.
+
+=== no tag
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "fedora"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 1: "fedora" has no version tag, so it would change under you. Add one, such as "fedora:43".
+
+=== not list
+[test]
+runners = "ubuntu-26.04"
+--- says
+error: wrought.toml can't be used:
+  - runners must be a list in square brackets, such as: runners = ["ubuntu-26.04"]
+
+=== number
+[test]
+runners = [26]
+--- says
+error: wrought.toml can't be used:
+  - runners: 26 is not a runner label. One looks like "ubuntu-26.04".
+
+=== option
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "--privileged"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 1: "--privileged" is not a container image. One looks like "fedora:43".
+
+=== port no tag
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "localhost:5000/x"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 1: "localhost:5000/x" has no version tag, so it would change under you. Add one, such as "fedora:43".
+
+=== release bad
+[test]
+runners = ["ubuntu-26.04"]
+
+[[release]]
+target = "linux"
+runner = "windows-latest"
+--- says
+error: wrought.toml can't be used:
+  - [[release]] entry 1: "windows-latest" is not allowed, because GitHub changes what "latest" means. Name an exact version, such as "ubuntu-26.04".
+  - [[release]] entry 1: "linux" is not a Rust target. One looks like "x86_64-unknown-linux-musl".
+
+=== release no target
+[test]
+runners = ["ubuntu-26.04"]
+
+[[release]]
+runner = "ubuntu-24.04"
+--- says
+error: wrought.toml can't be used:
+  - [[release]] entry 1 has no target.
+
+=== repeat
+[test]
+runners = ["ubuntu-26.04"]
+
+[[package]]
+format = "msi"
+test_runner = "windows-2025"
+
+[[package]]
+format = "msi"
+test_runner = "windows-2025"
+--- says
+error: wrought.toml can't be used:
+  - [[package]] entry 2 repeats an earlier entry.
+
+=== single bracket
+[test]
+runners = ["ubuntu-26.04"]
+
+[test.container]
+runner = "ubuntu-26.04"
+image = "fedora:43"
+--- says
+error: wrought.toml can't be used:
+  - write each container entry under its own [[test.container]] line, with two square brackets.
+
+=== spec placeholder
+# This project's platforms. CI and the ruleset read this file; so will the release pipeline.
+
+[test]
+runners = ["ubuntu-24.04", "ubuntu-26.04", "windows-2025"]   # every PR is tested on each
+
+[[release]]
+target = "x86_64-unknown-linux-musl"   # what to build
+runner = "ubuntu-24.04"                # where to build it
+
+[[release]]
+target = "x86_64-pc-windows-msvc"
+runner = "windows-2025"
+
+# Optional: test inside other Linux distributions, in containers on a Linux runner
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "fedora:43"
+
+[[test.container]]
+runner = "ubuntu-26.04"
+image = "registry.access.redhat.com/ubi9/ubi:<tag>"   # Red Hat's free base image; always pin a tag
+
+# Optional: installers and packages, built from the release binaries
+
+[[package]]
+format = "deb"                         # Debian, Ubuntu: apt install
+test_image = "ubuntu:26.04"
+
+[[package]]
+format = "rpm"                         # Fedora, Red Hat: dnf install
+test_image = "fedora:43"
+
+[[package]]
+format = "msi"                         # Windows installer (works unsigned, with a SmartScreen warning)
+test_runner = "windows-2025"
+
+[[package]]
+format = "msix"                        # Windows' modern format: needs signing (section 9, step 4)
+test_runner = "windows-2025"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 2: "registry.access.redhat.com/ubi9/ubi:<tag>" is not a container image. One looks like "fedora:43".
+
+=== test not table
+test = 1
+--- says
+error: wrought.toml can't be used:
+  - [test] must be a section with a runners list.
+  - it lists no test runners. Under [test], add a line such as: runners = ["ubuntu-26.04"]
+
+=== twice
+[test]
+runners = ["ubuntu-26.04", "ubuntu-26.04"]
+--- says
+error: wrought.toml can't be used:
+  - runners lists "ubuntu-26.04" twice.
+
+=== typo section
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.containers]]
+image = "fedora:43"
+--- says
+error: wrought.toml can't be used:
+  - [test] has an unknown setting, "containers". Allowed: runners, container.
+
+=== typo top
+[test]
+runners = ["ubuntu-26.04"]
+
+[[packages]]
+format = "deb"
+--- says
+error: wrought.toml can't be used:
+  - the file has an unknown setting, "packages". Allowed: test, release, package.
+
+=== unknown case
+[test]
+runners = ["Ubuntu-26.04"]
+--- says
+error: wrought.toml can't be used:
+  - runners: "Ubuntu-26.04" is not a runner Wrought knows. Did you mean "ubuntu-26.04"? If GitHub really offers "Ubuntu-26.04", write { label = "Ubuntu-26.04", unlisted = true } in its place.
+
+=== unknown elsewhere
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "ubuntu-26.40"
+image = "fedora:43"
+
+[[release]]
+target = "x86_64-pc-windows-msvc"
+runner = "window-2025"
+
+[[package]]
+format = "msi"
+test_runner = "windows-2052"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 1: "ubuntu-26.40" is not a runner Wrought knows. Did you mean "ubuntu-26.04"? If GitHub really offers "ubuntu-26.40", write { label = "ubuntu-26.40", unlisted = true } in its place.
+  - [[release]] entry 1: "window-2025" is not a runner Wrought knows. Did you mean "windows-2025"? If GitHub really offers "window-2025", write { label = "window-2025", unlisted = true } in its place.
+  - [[package]] entry 1: "windows-2052" is not a runner Wrought knows. Did you mean "windows-2025"? If GitHub really offers "windows-2052", write { label = "windows-2052", unlisted = true } in its place.
+
+=== unknown runner
+[test]
+runners = ["ubuntu-26.40"]
+--- says
+error: wrought.toml can't be used:
+  - runners: "ubuntu-26.40" is not a runner Wrought knows. Did you mean "ubuntu-26.04"? If GitHub really offers "ubuntu-26.40", write { label = "ubuntu-26.40", unlisted = true } in its place.
+
+=== unknown several
+[test]
+runners = ["macos-14", "windows-2026", "my-own-box"]
+--- says
+error: wrought.toml can't be used:
+  - runners: "macos-14" is not a runner Wrought knows. Did you mean "macos-15"? If GitHub really offers "macos-14", write { label = "macos-14", unlisted = true } in its place.
+  - runners: "windows-2026" is not a runner Wrought knows. Did you mean "windows-2025"? If GitHub really offers "windows-2026", write { label = "windows-2026", unlisted = true } in its place.
+  - runners: "my-own-box" is not a runner Wrought knows. Did you mean "macos-26"? If GitHub really offers "my-own-box", write { label = "my-own-box", unlisted = true } in its place.
+
+=== unlisted arm container
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = { label = "ubuntu-28.04-arm", unlisted = true }
+image = "fedora:43"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 1: containers need an Intel/AMD Ubuntu runner, such as "ubuntu-26.04", not "ubuntu-28.04-arm".
+
+=== unlisted false
+[test]
+runners = [{ label = "ubuntu-28.04", unlisted = false }]
+--- says
+error: wrought.toml can't be used:
+  - runners: "ubuntu-28.04" is not a runner Wrought knows. Did you mean "ubuntu-26.04"? If GitHub really offers "ubuntu-28.04", write { label = "ubuntu-28.04", unlisted = true } in its place.
+
+=== unlisted latest
+[test]
+runners = [{ label = "ubuntu-latest", unlisted = true }]
+--- says
+error: wrought.toml can't be used:
+  - runners: "ubuntu-latest" is not allowed, because GitHub changes what "latest" means. Name an exact version, such as "ubuntu-26.04".
+
+=== unlisted misspelt
+[test]
+runners = [{ label = "ubuntu-28.04", unlited = true }]
+--- says
+error: wrought.toml can't be used:
+  - runners has an unknown setting, "unlited". Allowed: label, unlisted.
+  - runners: "ubuntu-28.04" is not a runner Wrought knows. Did you mean "ubuntu-26.04"? If GitHub really offers "ubuntu-28.04", write { label = "ubuntu-28.04", unlisted = true } in its place.
+
+=== unlisted msi on linux
+[test]
+runners = ["ubuntu-26.04"]
+
+[[package]]
+format = "msi"
+test_runner = { label = "ubuntu-28.04", unlisted = true }
+--- says
+error: wrought.toml can't be used:
+  - [[package]] entry 1: msi needs a Windows runner, such as "windows-2025", not "ubuntu-28.04".
+
+=== unlisted no label
+[test]
+runners = [{ unlisted = true }]
+--- says
+error: wrought.toml can't be used:
+  - runners: a runner in curly brackets needs a label, such as label = "ubuntu-26.04".
+
+=== unlisted quoted
+[test]
+runners = [{ label = "ubuntu-28.04", unlisted = "true" }]
+--- says
+error: wrought.toml can't be used:
+  - runners: unlisted must be true or false without quotes, not "true".
+
+=== unlisted twice capitals
+[test]
+runners = [{ label = "Ubuntu-28.04", unlisted = true }, { label = "ubuntu-28.04", unlisted = true }]
+--- says
+error: wrought.toml can't be used:
+  - runners lists "ubuntu-28.04" twice.
+
+=== unlisted twice
+[test]
+runners = ["ubuntu-28.04-arm", { label = "ubuntu-28.04", unlisted = true }, { label = "Ubuntu-28.04", unlisted = true }]
+--- says
+error: wrought.toml can't be used:
+  - runners: "ubuntu-28.04-arm" is not a runner Wrought knows. Did you mean "ubuntu-26.04-arm"? If GitHub really offers "ubuntu-28.04-arm", write { label = "ubuntu-28.04-arm", unlisted = true } in its place.
+  - runners lists "Ubuntu-28.04" twice.
+
+=== windows
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = "windows-2025"
+image = "fedora:43"
+--- says
+error: wrought.toml can't be used:
+  - [[test.container]] entry 1: containers need an Intel/AMD Ubuntu runner, such as "ubuntu-26.04", not "windows-2025".

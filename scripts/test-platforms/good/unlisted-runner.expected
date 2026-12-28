@@ -1,4 +1,0 @@
-runners=["ubuntu-26.04", "ubuntu-28.04"]
-containers=[]
-lint-and-test (ubuntu-26.04)
-lint-and-test (ubuntu-28.04)

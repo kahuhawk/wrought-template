@@ -1,2 +1,0 @@
-error: windows.toml can't be used:
-  - [[test.container]] entry 1: containers need an Intel/AMD Ubuntu runner, such as "ubuntu-26.04", not "windows-2025".

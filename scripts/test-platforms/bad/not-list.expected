@@ -1,2 +1,0 @@
-error: not-list.toml can't be used:
-  - runners must be a list in square brackets, such as: runners = ["ubuntu-26.04"]

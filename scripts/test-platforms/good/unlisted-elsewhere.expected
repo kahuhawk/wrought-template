@@ -1,4 +1,0 @@
-runners=["ubuntu-26.04"]
-containers=[{"runner": "ubuntu-28.04", "image": "fedora:43"}]
-lint-and-test (ubuntu-26.04)
-container-test (fedora:43)

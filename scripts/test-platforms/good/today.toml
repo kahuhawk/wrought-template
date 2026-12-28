@@ -1,2 +1,0 @@
-[test]
-runners = ["ubuntu-24.04", "ubuntu-26.04", "windows-2025"]

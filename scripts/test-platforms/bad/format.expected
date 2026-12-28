@@ -1,2 +1,0 @@
-error: format.toml can't be used:
-  - [[package]] entry 1: the format must be deb, rpm, msi or msix, not "snap".

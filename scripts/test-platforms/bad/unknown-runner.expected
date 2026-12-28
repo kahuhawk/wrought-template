@@ -1,2 +1,0 @@
-error: unknown-runner.toml can't be used:
-  - runners: "ubuntu-26.40" is not a runner Wrought knows. Did you mean "ubuntu-26.04"? If GitHub really offers "ubuntu-26.40", write { label = "ubuntu-26.40", unlisted = true } in its place.

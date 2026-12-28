@@ -1,2 +1,0 @@
-error: latest.toml can't be used:
-  - runners: "ubuntu-latest" is not allowed, because GitHub changes what "latest" means. Name an exact version, such as "ubuntu-26.04".

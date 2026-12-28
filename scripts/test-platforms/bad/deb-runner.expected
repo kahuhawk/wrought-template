@@ -1,2 +1,0 @@
-error: deb-runner.toml can't be used:
-  - [[package]] entry 1: deb is tested with test_image, not test_runner.

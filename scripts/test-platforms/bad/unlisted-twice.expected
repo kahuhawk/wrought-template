@@ -1,3 +1,0 @@
-error: unlisted-twice.toml can't be used:
-  - runners: "ubuntu-28.04-arm" is not a runner Wrought knows. Did you mean "ubuntu-26.04-arm"? If GitHub really offers "ubuntu-28.04-arm", write { label = "ubuntu-28.04-arm", unlisted = true } in its place.
-  - runners lists "Ubuntu-28.04" twice.

@@ -1,2 +1,0 @@
-[test]
-runners = ["macos-14", "windows-2026", "my-own-box"]

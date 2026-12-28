@@ -1,2 +1,0 @@
-error: unlisted-quoted.toml can't be used:
-  - runners: unlisted must be true or false without quotes, not "true".

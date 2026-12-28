@@ -1,2 +1,0 @@
-error: no-tag.toml can't be used:
-  - [[test.container]] entry 1: "fedora" has no version tag, so it would change under you. Add one, such as "fedora:43".

@@ -1,2 +1,0 @@
-error: unknown-case.toml can't be used:
-  - runners: "Ubuntu-26.04" is not a runner Wrought knows. Did you mean "ubuntu-26.04"? If GitHub really offers "Ubuntu-26.04", write { label = "Ubuntu-26.04", unlisted = true } in its place.

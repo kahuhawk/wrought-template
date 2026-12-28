@@ -1,2 +1,0 @@
-[test]
-runners = [{ label = "Ubuntu-28.04", unlisted = true }, { label = "ubuntu-28.04", unlisted = true }]

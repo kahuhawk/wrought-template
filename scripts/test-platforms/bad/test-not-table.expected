@@ -1,3 +1,0 @@
-error: test-not-table.toml can't be used:
-  - [test] must be a section with a runners list.
-  - it lists no test runners. Under [test], add a line such as: runners = ["ubuntu-26.04"]

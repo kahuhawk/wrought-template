@@ -1,31 +1,56 @@
 #!/usr/bin/env python3
-"""Tests scripts/platforms.py on the example files in scripts/test-platforms/.
+"""Tests scripts/platforms.py on example wrought.toml files.
 
-good/<name>.toml  must be accepted; good/<name>.expected holds what "matrix" and then
-                  "checks" print for it.
-bad/<name>.toml   must be refused; bad/<name>.expected holds the error message. With no
-                  .toml beside it, the case is a missing file.
+The examples are in two files beside this one. Each has a name, the text of a wrought.toml,
+and what the reader must answer:
 
-In an .expected file, [..] matches anything within a line, as in the acceptance cases.
-To add a case, add both files; there is no list to update.
+    === name of the example         test-platforms-good.txt: files that must be accepted
+    [test]                          test-platforms-bad.txt:  files that must be refused
+    runners = ["ubuntu-26.04"]
+    --- prints                      in the good file: what "matrix", then "checks", print
+    --- says                        in the bad file: the whole error message
+
+In an answer, [..] matches anything within a line, as in the acceptance cases. Blank lines
+at the end of an example don't count.
 
 Usage:  scripts/test-platforms.py
 Needs:  Python 3.11 or newer; nothing else.
-Exit status: 0 = every case is as expected; 1 = at least one isn't.
+Exit status: 0 = every example is as expected; 1 = at least one isn't.
 """
 
 import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CASES = HERE / "test-platforms"
+MARKERS = {"good": "--- prints", "bad": "--- says"}
 
-# Without this, the reader adds a line for GitHub's pages, and the bad files here would
-# show up there as if they were real errors.
+# Bad files that can't be written down as text: one that isn't there, and one that isn't text.
+NOT_TEXT = {
+    "missing": (None, "the file is missing. It must be at the top of the repository and list the systems to test on."),
+    "binary": (b"\xff\xfe", "it isn't valid TOML, so check for a missing quote, comma or bracket ([..])."),
+}
+
+# Without this, the reader adds a line for GitHub's pages, and the bad examples would show
+# up there as if they were real errors.
 ENVIRONMENT = {name: value for name, value in os.environ.items() if name != "GITHUB_ACTIONS"}
+
+
+def examples(kind):
+    """Yields each example's name, file content and expected answer."""
+    text = (HERE / f"test-platforms-{kind}.txt").read_text(encoding="utf-8")
+    before, *entries = re.split(r"^=== ", text, flags=re.MULTILINE)
+    if before.strip():
+        sys.exit(f"error: test-platforms-{kind}.txt must start with a line such as: === name")
+    for entry in entries:
+        name, _, rest = entry.partition("\n")
+        content, *answer = re.split(rf"^{MARKERS[kind]}\n", rest, flags=re.MULTILINE)
+        if len(answer) != 1:
+            sys.exit(f"error: test-platforms-{kind}.txt: '{name}' needs one line '{MARKERS[kind]}'.")
+        yield name, content.encode(), answer[0].rstrip("\n") + "\n"
 
 
 def read(command, file):
@@ -42,11 +67,13 @@ def matches(expected, actual):
     return re.fullmatch(pattern, actual) is not None
 
 
-def problem_with(kind, expected_file):
-    """What went wrong with one case, or None."""
-    file = expected_file.with_suffix(".toml")
-    expected = expected_file.read_text(encoding="utf-8")
-    matrix, checks = read("matrix", file), read("checks", file)
+def problem_with(kind, content, expected):
+    """What went wrong with one example, or None."""
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder, "wrought.toml")
+        if content is not None:
+            file.write_bytes(content)
+        matrix, checks = read("matrix", file), read("checks", file)
     if kind == "good":
         if (matrix[0], checks[0]) != (0, 0):
             return f"a good file was refused:\n{matrix[2]}{checks[2]}"
@@ -63,24 +90,22 @@ def problem_with(kind, expected_file):
 
 def main():
     failed = 0
-    for kind in ("good", "bad"):
-        cases = sorted((CASES / kind).glob("*.expected"))
-        problems = {case.stem: problem_with(kind, case) for case in cases}
-        for file in (CASES / kind).iterdir():
-            if file.suffix not in (".toml", ".expected"):
-                problems[file.name] = "this file is neither .toml nor .expected, so nothing uses it."
-            elif not file.with_suffix(".expected").exists():
-                problems[file.name] = "there is no .expected file beside it, so nothing uses it."
+    for kind in MARKERS:
+        cases = list(examples(kind))
         if not cases:
-            problems["(none)"] = "there are no cases, so nothing was tested."
-        for name, problem in problems.items():
+            sys.exit(f"error: test-platforms-{kind}.txt has no examples, so nothing was tested.")
+        if kind == "bad":
+            for name, (content, problem) in NOT_TEXT.items():
+                cases.append((name, content, f"error: wrought.toml can't be used:\n  - {problem}\n"))
+        for name, content, expected in cases:
+            problem = problem_with(kind, content, expected)
             if problem:
                 failed += 1
-                print(f"FAILED {kind}/{name}: {problem}")
-        print(f"{kind}: {len(cases)} cases")
+                print(f"FAILED ({kind}) {name}: {problem}")
+        print(f"{kind}: {len(cases)} examples")
     if failed:
         sys.exit(f"error: {failed} failed. Either scripts/platforms.py is wrong, or its rules changed on purpose "
-                 "and the example files need changing too.")
+                 "and the examples need changing too.")
     print("All as expected.")
 
 

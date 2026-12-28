@@ -1,2 +1,0 @@
-error: deb-none.toml can't be used:
-  - [[package]] entry 1 has no test_image.

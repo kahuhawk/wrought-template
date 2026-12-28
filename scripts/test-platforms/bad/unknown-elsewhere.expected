@@ -1,4 +1,0 @@
-error: unknown-elsewhere.toml can't be used:
-  - [[test.container]] entry 1: "ubuntu-26.40" is not a runner Wrought knows. Did you mean "ubuntu-26.04"? If GitHub really offers "ubuntu-26.40", write { label = "ubuntu-26.40", unlisted = true } in its place.
-  - [[release]] entry 1: "window-2025" is not a runner Wrought knows. Did you mean "windows-2025"? If GitHub really offers "window-2025", write { label = "window-2025", unlisted = true } in its place.
-  - [[package]] entry 1: "windows-2052" is not a runner Wrought knows. Did you mean "windows-2025"? If GitHub really offers "windows-2052", write { label = "windows-2052", unlisted = true } in its place.
