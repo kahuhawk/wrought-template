@@ -34,6 +34,11 @@ IMAGE = re.compile(
 )
 MOVES = re.compile(r"(^|[._-])latest($|[._-])", re.IGNORECASE)
 
+# GitHub ignores capital letters in labels, so these rules must too.
+ARM = re.compile(r"-arm(64)?(-|$)", re.IGNORECASE)
+UBUNTU = re.compile(r"ubuntu-[0-9]", re.IGNORECASE)
+WINDOWS = re.compile(r"windows-", re.IGNORECASE)
+
 # GitHub's runners, from the table in spec section 3.1: update both together. This is the
 # only list in code. A project needn't wait for it: see "unlisted" in wrought.toml.
 KNOWN_RUNNERS = [
@@ -185,7 +190,7 @@ def check(data):
         checker.only(entry, ["runner", "image"], where)
         runner = checker.runner(entry, "runner", where)
         image = checker.text(entry, "image", where)
-        if runner and (not re.match(r"ubuntu-[0-9]", runner) or runner.endswith("-arm")):
+        if runner and (not UBUNTU.match(runner) or ARM.search(runner)):
             checker.problem(
                 f"{where}: containers need an Intel/AMD Ubuntu runner, such as \"ubuntu-26.04\", not {shown(runner)}."
             )
@@ -224,7 +229,7 @@ def check(data):
                     checker.image(image, where)
             else:
                 runner = checker.runner(entry, needed, where)
-                if runner and not runner.startswith("windows-"):
+                if runner and not WINDOWS.match(runner):
                     checker.problem(
                         f"{where}: {kind} needs a Windows runner, such as \"windows-2025\", not {shown(runner)}."
                     )

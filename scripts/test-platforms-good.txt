@@ -187,3 +187,20 @@ runners=["ubuntu-26.04", "ubuntu-28.04"]
 containers=[]
 lint-and-test (ubuntu-26.04)
 lint-and-test (ubuntu-28.04)
+
+=== capital letters in labels
+[test]
+runners = ["ubuntu-26.04"]
+
+[[test.container]]
+runner = { label = "Ubuntu-28.04", unlisted = true }
+image = "fedora:43"
+
+[[package]]
+format = "msi"
+test_runner = { label = "Windows-2028", unlisted = true }
+--- prints
+runners=["ubuntu-26.04"]
+containers=[{"runner": "Ubuntu-28.04", "image": "fedora:43"}]
+lint-and-test (ubuntu-26.04)
+container-test (fedora:43)
