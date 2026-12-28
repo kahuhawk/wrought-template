@@ -1,0 +1,55 @@
+# This project's platforms (spec section 3.1). CI and scripts/setup-repo.sh read this file,
+# so it is the only place to change what every pull request is tested on.
+#
+# After adding an entry under [test]: merge the change, then run
+#     scripts/setup-repo.sh <owner>/<repository>
+# After removing one: run it BEFORE merging, naming the pull request's branch. Otherwise
+# the pull request waits forever for a check that no longer runs:
+#     scripts/setup-repo.sh <owner>/<repository> <branch>
+
+[test]
+# GitHub runner labels. Every pull request is tested on each one.
+# Use exact labels (ubuntu-26.04), never ones that move (ubuntu-latest).
+runners = ["ubuntu-24.04", "ubuntu-26.04", "windows-2025"]
+
+# What a release is built for, and on which runner.
+# The release pipeline doesn't exist yet, so nothing uses these entries. CI only checks
+# them for mistakes.
+[[release]]
+target = "x86_64-unknown-linux-musl"
+runner = "ubuntu-24.04"
+
+[[release]]
+target = "x86_64-pc-windows-msvc"
+runner = "windows-2025"
+
+# Optional: also test inside other Linux distributions. Each entry runs the tests in that
+# image, against the static Linux program, on an Intel/AMD Ubuntu runner.
+# Give every image a version tag (fedora:43): one without a version changes under you.
+#
+# [[test.container]]
+# runner = "ubuntu-26.04"
+# image = "fedora:43"
+
+# Optional: installers and packages to build from the release programs.
+# The release pipeline doesn't exist yet, so nothing builds these. CI only checks them for
+# mistakes. deb and rpm are tested in a test_image; msi and msix on a test_runner.
+#
+# [[package]]
+# format = "deb"
+# test_image = "ubuntu:26.04"
+#
+# [[package]]
+# format = "rpm"
+# test_image = "fedora:43"
+#
+# [[package]]
+# format = "msi"
+# test_runner = "windows-2025"
+#
+# An msix may be listed here, but the release pipeline will refuse it until signing is
+# configured (spec section 9, step 4): Windows won't install an unsigned one.
+#
+# [[package]]
+# format = "msix"
+# test_runner = "windows-2025"

@@ -4,6 +4,7 @@
 
 /tests/acceptance/      @kahuhawk
 /tests/acceptance.rs    @kahuhawk
+/wrought.toml           @kahuhawk
 /docs/BRIEF.md          @kahuhawk
 /docs/decisions/        @kahuhawk
 /.github/               @kahuhawk

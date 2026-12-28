@@ -14,8 +14,63 @@ mod integration;
 /// Where the case files live, relative to the project folder.
 const CASES: &str = "tests/acceptance/cmd";
 
-/// Folders inside `CASES` for cases that apply to one platform only.
-const PLATFORM_FOLDERS: [&str; 2] = ["linux", "windows"];
+/// Every operating system name Rust knows. A folder inside `CASES` with one of these
+/// names holds cases for that system only. The one for the system the tests are running
+/// on is `std::env::consts::OS`, so a new system needs no change here.
+///
+/// Rust offers no such list to programs, so this one comes from its compiler:
+/// `rustc --print cfg --target <target>` for every target in `rustc --print target-list`.
+const OS_NAMES: [&str; 49] = [
+    "aix",
+    "amdhsa",
+    "android",
+    "cuda",
+    "cygwin",
+    "dragonfly",
+    "emscripten",
+    "espidf",
+    "freebsd",
+    "fuchsia",
+    "haiku",
+    "helenos",
+    "hermit",
+    "horizon",
+    "hurd",
+    "illumos",
+    "ios",
+    "l4re",
+    "linux",
+    "lynxos178",
+    "macos",
+    "managarm",
+    "motor",
+    "netbsd",
+    "nto",
+    "nuttx",
+    "openbsd",
+    "ps3",
+    "psp",
+    "psx",
+    "qnx",
+    "qurt",
+    "redox",
+    "rtems",
+    "solaris",
+    "solid_asp3",
+    "teeos",
+    "trusty",
+    "tvos",
+    "uefi",
+    "vexos",
+    "visionos",
+    "vita",
+    "vxworks",
+    "wasi",
+    "watchos",
+    "windows",
+    "xous",
+    "zkvm",
+];
 
 /// The program every acceptance test must run.
 ///
@@ -37,11 +92,8 @@ fn acceptance() {
     // Cases for every platform.
     cases.case("tests/acceptance/cmd/*.toml");
 
-    // Platform-specific cases, run only on the matching OS.
-    #[cfg(target_os = "linux")]
-    cases.case("tests/acceptance/cmd/linux/*.toml");
-    #[cfg(windows)]
-    cases.case("tests/acceptance/cmd/windows/*.toml");
+    // Cases for the system this is running on.
+    cases.case(format!("{CASES}/{}/*.toml", std::env::consts::OS));
 }
 
 /// Fails if `cmd/` holds anything the runner would otherwise skip without a word,
@@ -49,9 +101,9 @@ fn acceptance() {
 #[test]
 fn every_file_in_cmd_is_used() {
     let cases = Path::new(CASES);
-    let mut unused = unused_entries(cases, &PLATFORM_FOLDERS);
-    for platform in PLATFORM_FOLDERS {
-        let folder = cases.join(platform);
+    let mut unused = unused_entries(cases, &OS_NAMES);
+    for os in OS_NAMES {
+        let folder = cases.join(os);
         if folder.is_dir() {
             unused.extend(unused_entries(&folder, &[]));
         }

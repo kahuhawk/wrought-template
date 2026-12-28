@@ -119,6 +119,10 @@ what should happen. The runner finds them by itself, but only in these places:
 | `cmd/` | Every platform |
 | `cmd/linux/` | Linux only |
 | `cmd/windows/` | Windows only |
+| `cmd/<os>/` | Only the system Rust calls `<os>`: `macos`, `freebsd` and so on, in lower case |
+
+A platform's cases only run if the project is tested on that platform, so check that
+`wrought.toml` lists a runner for it. Nothing warns you if it doesn't.
 
 Only files ending in `.toml` are cases. Other file types (`.md`, `.trycmd`) and other
 folders are not. So that nothing is skipped silently, the suite **fails** if it finds

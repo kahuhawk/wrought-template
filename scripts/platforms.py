@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Reads wrought.toml, the list of this project's platforms (spec section 3.1).
+
+The only reader of that file. CI and scripts/setup-repo.sh both use it, so they can't
+disagree about what is tested or which checks are required.
+
+Usage:  scripts/platforms.py matrix <file>   for CI: runners=[...] and containers=[...]
+        scripts/platforms.py checks <file>   the required test checks, one per line
+Needs:  Python 3.11 or newer; nothing else.
+Exit status: 0 = fine; 1 = something is wrong with the file; 2 = wrong usage.
+"""
+
+import json
+import os
+import re
+import sys
+
+try:
+    import tomllib
+except ModuleNotFoundError:
+    sys.exit("error: scripts/platforms.py needs Python 3.11 or newer.")
+
+LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+TARGET = re.compile(r"[a-z0-9_]+(-[a-z0-9_.]+)+")
+IMAGE = re.compile(
+    r"(?P<name>([A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?/)?[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)*)"
+    r"(:(?P<tag>[A-Za-z0-9_][A-Za-z0-9_.-]*))?"
+    r"(?P<digest>@sha256:[0-9a-f]{64})?"
+)
+MOVES = re.compile(r"(^|[._-])latest($|[._-])", re.IGNORECASE)
+
+# Package formats, and the setting that says where each is tested.
+TESTED_IN = {
+    "deb": "test_image",
+    "rpm": "test_image",
+    "msi": "test_runner",
+    "msix": "test_runner",
+}
+
+
+def shown(value):
+    """The value as written in the file, always on one line."""
+    return json.dumps(value, ensure_ascii=False, default=str)
+
+
+class Checker:
+    """Collects every problem, so they can all be fixed in one go."""
+
+    def __init__(self):
+        self.problems = []
+
+    def problem(self, text):
+        self.problems.append(text)
+
+    def only(self, table, allowed, where):
+        """A misspelt setting must not be ignored: it would test nothing, silently."""
+        for name in table:
+            if name not in allowed:
+                self.problem(f"{where} has an unknown setting, {shown(name)}. Allowed: {', '.join(allowed)}.")
+
+    def tables(self, parent, name, title):
+        """The entries of a repeated [[section]], each with a name for messages."""
+        entries = parent.get(name, [])
+        if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+            self.problem(f"write each {name} entry under its own [[{title}]] line, with two square brackets.")
+            return []
+        return [(entry, f"[[{title}]] entry {number}") for number, entry in enumerate(entries, 1)]
+
+    def text(self, table, name, where):
+        value = table.get(name)
+        if isinstance(value, str) and value:
+            return value
+        if name not in table:
+            self.problem(f"{where} has no {name}.")
+        else:
+            self.problem(f"{where}: {name} must be text in quotes, not {shown(value)}.")
+        return None
+
+    def label(self, value, where):
+        """Is this an exact GitHub runner label?"""
+        if not isinstance(value, str) or not LABEL.fullmatch(value):
+            self.problem(f"{where}: {shown(value)} is not a runner label. One looks like \"ubuntu-26.04\".")
+        elif MOVES.search(value):
+            self.problem(
+                f"{where}: {shown(value)} is not allowed, because GitHub changes what \"latest\" means. "
+                "Name an exact version, such as \"ubuntu-26.04\"."
+            )
+        else:
+            return True
+        return False
+
+    def image(self, value, where):
+        """Is this a container image with a version?"""
+        found = IMAGE.fullmatch(value)
+        if not found:
+            self.problem(f"{where}: {shown(value)} is not a container image. One looks like \"fedora:43\".")
+        elif found["tag"] and MOVES.search(found["tag"]) and not found["digest"]:
+            self.problem(
+                f"{where}: {shown(value)} is not allowed, because what \"latest\" means changes. "
+                "Name an exact version, such as \"fedora:43\"."
+            )
+        elif not found["tag"] and not found["digest"]:
+            self.problem(
+                f"{where}: {shown(value)} has no version tag, so it would change under you. "
+                "Add one, such as \"fedora:43\"."
+            )
+        else:
+            return True
+        return False
+
+
+def check(data):
+    """Returns the runners, the containers and the problems found."""
+    checker = Checker()
+    checker.only(data, ["test", "release", "package"], "the file")
+
+    test = data.get("test", {})
+    if not isinstance(test, dict):
+        checker.problem("[test] must be a section with a runners list.")
+        test = {}
+    checker.only(test, ["runners", "container"], "[test]")
+
+    runners = test.get("runners")
+    if runners is None or runners == []:
+        checker.problem('it lists no test runners. Under [test], add a line such as: runners = ["ubuntu-26.04"]')
+        runners = []
+    elif not isinstance(runners, list):
+        checker.problem('runners must be a list in square brackets, such as: runners = ["ubuntu-26.04"]')
+        runners = []
+    seen = set()
+    for runner in runners:
+        if checker.label(runner, "runners"):
+            if runner.lower() in seen:
+                checker.problem(f"runners lists {shown(runner)} twice.")
+            seen.add(runner.lower())
+
+    containers, images = [], set()
+    for entry, where in checker.tables(test, "container", "test.container"):
+        checker.only(entry, ["runner", "image"], where)
+        runner = checker.text(entry, "runner", where)
+        image = checker.text(entry, "image", where)
+        if runner and checker.label(runner, where) and (
+            not re.match(r"ubuntu-[0-9]", runner) or runner.endswith("-arm")
+        ):
+            checker.problem(
+                f"{where}: containers need an Intel/AMD Ubuntu runner, such as \"ubuntu-26.04\", not {shown(runner)}."
+            )
+        if image and checker.image(image, where):
+            if image in images:
+                checker.problem(f"{where}: {shown(image)} is listed twice, which would give two checks the same name.")
+            images.add(image)
+        containers.append({"runner": runner, "image": image})
+
+    for entry, where in checker.tables(data, "release", "release"):
+        checker.only(entry, ["target", "runner"], where)
+        target = checker.text(entry, "target", where)
+        runner = checker.text(entry, "runner", where)
+        if target and not TARGET.fullmatch(target):
+            checker.problem(
+                f"{where}: {shown(target)} is not a Rust target. One looks like \"x86_64-unknown-linux-musl\"."
+            )
+        if runner:
+            checker.label(runner, where)
+
+    packages = []
+    for entry, where in checker.tables(data, "package", "package"):
+        kind = checker.text(entry, "format", where)
+        if not kind:
+            continue
+        if kind not in TESTED_IN:
+            checker.problem(f"{where}: the format must be deb, rpm, msi or msix, not {shown(kind)}.")
+            continue
+        needed = TESTED_IN[kind]
+        other = "test_runner" if needed == "test_image" else "test_image"
+        if other in entry:
+            checker.problem(f"{where}: {kind} is tested with {needed}, not {other}.")
+        checker.only(entry, ["format", "test_image", "test_runner"], where)
+        if needed in entry or other not in entry:
+            place = checker.text(entry, needed, where)
+            if place and needed == "test_image":
+                checker.image(place, where)
+            elif place and checker.label(place, where) and not place.startswith("windows-"):
+                checker.problem(f"{where}: {kind} needs a Windows runner, such as \"windows-2025\", not {shown(place)}.")
+        if entry in packages:
+            checker.problem(f"{where} repeats an earlier entry.")
+        packages.append(entry)
+
+    return runners, containers, checker.problems
+
+
+def fail(name, problems):
+    print(f"error: {name} can't be used:", file=sys.stderr)
+    for problem in problems:
+        print(f"  - {problem}", file=sys.stderr)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        # Also shows it at the top of the run's page.
+        text = "; ".join(problems).replace("%", "%25").replace("\r", " ").replace("\n", " ")
+        print(f"::error file={name},title={name} can't be used::{text}", file=sys.stderr)
+    sys.exit(1)
+
+
+def main():
+    if len(sys.argv) != 3 or sys.argv[1] not in ("matrix", "checks"):
+        print("usage: scripts/platforms.py matrix|checks <file>", file=sys.stderr)
+        sys.exit(2)
+    path = sys.argv[2]
+    name = os.path.basename(path)
+    try:
+        with open(path, "rb") as file:
+            data = tomllib.load(file)
+    except FileNotFoundError:
+        fail(name, ["the file is missing. It must be at the top of the repository and list the systems to test on."])
+    except OSError as error:
+        fail(name, [f"the file can't be read ({error.strerror})."])
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+        fail(name, [f"it isn't valid TOML, so check for a missing quote, comma or bracket ({error})."])
+
+    runners, containers, problems = check(data)
+    if problems:
+        fail(name, problems)
+
+    if sys.argv[1] == "matrix":
+        print(f"runners={json.dumps(runners)}")
+        print(f"containers={json.dumps(containers)}")
+    else:
+        for runner in runners:
+            print(f"lint-and-test ({runner})")
+        for container in containers:
+            print(f"container-test ({container['image']})")
+
+
+main()
