@@ -116,6 +116,58 @@ fn every_file_in_cmd_is_used() {
     );
 }
 
+/// Fails if a platform's folder holds cases but `wrought.toml` lists nothing to run them
+/// on. No other test would notice, because no system would ever look in that folder.
+#[test]
+fn every_platform_with_cases_is_tested() {
+    let platforms = std::fs::read_to_string("wrought.toml").expect("cannot read wrought.toml");
+    let labels = runner_labels(&platforms);
+    let never_run: Vec<PathBuf> = OS_NAMES
+        .iter()
+        .filter(|os| !labels.iter().any(|label| runs_on(label, os)))
+        .map(|os| Path::new(CASES).join(os))
+        .filter(|folder| !case_files_in(folder).is_empty())
+        .collect();
+    assert!(
+        never_run.is_empty(),
+        "the cases in these folders would never run: {never_run:#?}\n\
+         wrought.toml lists no test runner or container for that system, only {labels:?}.\n\
+         Add one there, or remove the cases. See \"Case files\" in tests/acceptance/README.md."
+    );
+}
+
+/// Checks that the test above reads `wrought.toml` correctly however it is laid out.
+#[test]
+fn test_runners_are_found_in_wrought_toml() {
+    let labels = runner_labels(
+        r#"
+        [test] # runners = ["comment-1"]
+        runners = [
+            "ubuntu-26.04", 'windows-2025', # "comment-2"
+            { label = "freebsd-15", unlisted = true },
+        ]
+        # runners = ["comment-3"]
+        [[release]]
+        runner = "macos-26"
+        [[test.container]]
+        runner = "ubuntu-24.04"
+        image = "example.com/netbsd-tools:1"
+        [[package]]
+        test_runner = "macos-15"
+        "#,
+    );
+    assert_eq!(
+        labels,
+        ["ubuntu-26.04", "windows-2025", "freebsd-15", "ubuntu-24.04"]
+    );
+
+    assert!(runs_on("ubuntu-26.04-arm", "linux"));
+    assert!(runs_on("windows-2025", "windows"));
+    assert!(runs_on("freebsd-15", "freebsd"));
+    assert!(!runs_on("ubuntu-26.04", "windows"));
+    assert!(!runs_on("macos-26", "ios"));
+}
+
 /// Fails if a Rust test file would never run, because it is not registered in
 /// `integration/mod.rs` or is in the wrong folder.
 #[test]
@@ -218,16 +270,68 @@ fn this_test_program() -> PathBuf {
 /// Lists every case file that must run on this platform.
 fn case_files_for_this_platform() -> Vec<PathBuf> {
     let cases = Path::new(CASES);
-    [cases.to_path_buf(), cases.join(std::env::consts::OS)]
-        .iter()
-        .filter(|folder| folder.is_dir())
-        .flat_map(|folder| {
-            std::fs::read_dir(folder)
-                .unwrap_or_else(|error| panic!("cannot list {}: {error}", folder.display()))
-        })
+    let mut found = case_files_in(cases);
+    found.extend(case_files_in(&cases.join(std::env::consts::OS)));
+    found
+}
+
+/// Lists the case files directly in `folder`: none if there is no such folder.
+fn case_files_in(folder: &Path) -> Vec<PathBuf> {
+    if !folder.is_dir() {
+        return Vec::new();
+    }
+    std::fs::read_dir(folder)
+        .unwrap_or_else(|error| panic!("cannot list {}: {error}", folder.display()))
         .map(|entry| entry.expect("cannot read a folder entry").path())
         .filter(|path| path.extension().is_some_and(|found| found == "toml"))
         .collect()
+}
+
+/// Lists the runner labels under `[test]` and `[[test.container]]` in `wrought.toml`.
+///
+/// This only picks out the quoted text there. `scripts/platforms.py` is what checks the
+/// file, but it needs Python, which a container or a Windows computer may not have.
+fn runner_labels(platforms: &str) -> Vec<String> {
+    let mut labels = Vec::new();
+    let mut in_test_section = false;
+    for line in platforms.lines().map(str::trim) {
+        if line.starts_with('[') {
+            let heading = line.split('#').next().unwrap_or_default().replace(' ', "");
+            in_test_section = heading == "[test]" || heading == "[[test.container]]";
+        } else if in_test_section && !line.starts_with("image") {
+            labels.extend(quoted_texts(line));
+        }
+    }
+    labels
+}
+
+/// Lists the texts in single or double quotes in one line of a TOML file, up to a comment.
+fn quoted_texts(line: &str) -> Vec<String> {
+    let mut texts = Vec::new();
+    let mut open: Option<(char, String)> = None;
+    for character in line.chars() {
+        match &mut open {
+            Some((quote, _)) if character == *quote => {
+                texts.extend(open.take().map(|(_, text)| text));
+            }
+            Some((_, text)) => text.push(character),
+            None if character == '#' => break,
+            None if character == '"' || character == '\'' => {
+                open = Some((character, String::new()));
+            }
+            None => {}
+        }
+    }
+    texts
+}
+
+/// Does a runner with this label run the system Rust calls `os`? One of the words in the
+/// label must say so, as in `windows-2025`; `ubuntu` means Linux.
+fn runs_on(label: &str, os: &str) -> bool {
+    label
+        .to_lowercase()
+        .split('-')
+        .any(|word| word == os || (word == "ubuntu" && os == "linux"))
 }
 
 /// Lists every Rust file in `folder` and the folders inside it, except `cmd/`, which

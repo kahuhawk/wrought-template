@@ -2,14 +2,19 @@
 """Reads wrought.toml, the list of this project's platforms (spec section 3.1).
 
 The only reader of that file. CI and scripts/setup-repo.sh both use it, so they can't
-disagree about what is tested or which checks are required.
+disagree about what is tested or which checks are required. wrought-new asks it which
+runners are known.
 
 Usage:  scripts/platforms.py matrix <file>   for CI: runners=[...] and containers=[...]
         scripts/platforms.py checks <file>   the required test checks, one per line
+        scripts/platforms.py known           the runners Wrought knows, one per line
 Needs:  Python 3.11 or newer; nothing else.
 Exit status: 0 = fine; 1 = something is wrong with the file; 2 = wrong usage.
+
+scripts/test-platforms.py tests it. After changing a rule here, add or change an example there.
 """
 
+import difflib
 import json
 import os
 import re
@@ -28,6 +33,15 @@ IMAGE = re.compile(
     r"(?P<digest>@sha256:[0-9a-f]{64})?"
 )
 MOVES = re.compile(r"(^|[._-])latest($|[._-])", re.IGNORECASE)
+
+# GitHub's runners, from the table in spec section 3.1: update both together. This is the
+# only list in code. A project needn't wait for it: see "unlisted" in wrought.toml.
+KNOWN_RUNNERS = [
+    "ubuntu-26.04", "ubuntu-26.04-arm", "ubuntu-24.04", "ubuntu-24.04-arm",
+    "ubuntu-22.04", "ubuntu-22.04-arm", "ubuntu-slim",
+    "windows-2025", "windows-2025-vs2026", "windows-2022", "windows-11-arm", "windows-11-vs2026-arm",
+    "macos-26", "macos-26-intel", "macos-26-large", "macos-15", "macos-15-intel",
+]
 
 # Package formats, and the setting that says where each is tested.
 TESTED_IN = {
@@ -76,8 +90,30 @@ class Checker:
             self.problem(f"{where}: {name} must be text in quotes, not {shown(value)}.")
         return None
 
+    def runner(self, table, name, where):
+        """The label in a setting that names one runner, or None if there is a problem."""
+        if name not in table:
+            self.problem(f"{where} has no {name}.")
+            return None
+        return self.label(table[name], where)
+
     def label(self, value, where):
-        """Is this an exact GitHub runner label?"""
+        """The exact GitHub runner label written here, or None if there is a problem.
+
+        Either "ubuntu-26.04", or { label = "ubuntu-28.04", unlisted = true } for a runner
+        that isn't in KNOWN_RUNNERS.
+        """
+        unlisted = False
+        if isinstance(value, dict):
+            self.only(value, ["label", "unlisted"], where)
+            unlisted = value.get("unlisted", False)
+            if not isinstance(unlisted, bool):
+                self.problem(f"{where}: unlisted must be true or false without quotes, not {shown(unlisted)}.")
+                return None
+            if "label" not in value:
+                self.problem(f"{where}: a runner in curly brackets needs a label, such as label = \"ubuntu-26.04\".")
+                return None
+            value = value["label"]
         if not isinstance(value, str) or not LABEL.fullmatch(value):
             self.problem(f"{where}: {shown(value)} is not a runner label. One looks like \"ubuntu-26.04\".")
         elif MOVES.search(value):
@@ -85,9 +121,17 @@ class Checker:
                 f"{where}: {shown(value)} is not allowed, because GitHub changes what \"latest\" means. "
                 "Name an exact version, such as \"ubuntu-26.04\"."
             )
+        elif value not in KNOWN_RUNNERS and not unlisted:
+            # A runner GitHub doesn't offer never starts, so its check would wait forever.
+            nearest = difflib.get_close_matches(value.lower(), KNOWN_RUNNERS, n=1, cutoff=0)[0]
+            self.problem(
+                f"{where}: {shown(value)} is not a runner Wrought knows. Did you mean {shown(nearest)}? "
+                f"If GitHub really offers {shown(value)}, write "
+                f"{{ label = {shown(value)}, unlisted = true }} in its place."
+            )
         else:
-            return True
-        return False
+            return value
+        return None
 
     def image(self, value, where):
         """Is this a container image with a version?"""
@@ -110,7 +154,7 @@ class Checker:
 
 
 def check(data):
-    """Returns the runners, the containers and the problems found."""
+    """Returns the runners' labels, the containers and the problems found."""
     checker = Checker()
     checker.only(data, ["test", "release", "package"], "the file")
 
@@ -120,28 +164,28 @@ def check(data):
         test = {}
     checker.only(test, ["runners", "container"], "[test]")
 
-    runners = test.get("runners")
-    if runners is None or runners == []:
+    listed = test.get("runners")
+    if listed is None or listed == []:
         checker.problem('it lists no test runners. Under [test], add a line such as: runners = ["ubuntu-26.04"]')
-        runners = []
-    elif not isinstance(runners, list):
+        listed = []
+    elif not isinstance(listed, list):
         checker.problem('runners must be a list in square brackets, such as: runners = ["ubuntu-26.04"]')
-        runners = []
-    seen = set()
-    for runner in runners:
-        if checker.label(runner, "runners"):
+        listed = []
+    runners, seen = [], set()
+    for entry in listed:
+        runner = checker.label(entry, "runners")
+        if runner:
             if runner.lower() in seen:
                 checker.problem(f"runners lists {shown(runner)} twice.")
             seen.add(runner.lower())
+            runners.append(runner)
 
     containers, images = [], set()
     for entry, where in checker.tables(test, "container", "test.container"):
         checker.only(entry, ["runner", "image"], where)
-        runner = checker.text(entry, "runner", where)
+        runner = checker.runner(entry, "runner", where)
         image = checker.text(entry, "image", where)
-        if runner and checker.label(runner, where) and (
-            not re.match(r"ubuntu-[0-9]", runner) or runner.endswith("-arm")
-        ):
+        if runner and (not re.match(r"ubuntu-[0-9]", runner) or runner.endswith("-arm")):
             checker.problem(
                 f"{where}: containers need an Intel/AMD Ubuntu runner, such as \"ubuntu-26.04\", not {shown(runner)}."
             )
@@ -154,13 +198,11 @@ def check(data):
     for entry, where in checker.tables(data, "release", "release"):
         checker.only(entry, ["target", "runner"], where)
         target = checker.text(entry, "target", where)
-        runner = checker.text(entry, "runner", where)
+        checker.runner(entry, "runner", where)
         if target and not TARGET.fullmatch(target):
             checker.problem(
                 f"{where}: {shown(target)} is not a Rust target. One looks like \"x86_64-unknown-linux-musl\"."
             )
-        if runner:
-            checker.label(runner, where)
 
     packages = []
     for entry, where in checker.tables(data, "package", "package"):
@@ -176,11 +218,16 @@ def check(data):
             checker.problem(f"{where}: {kind} is tested with {needed}, not {other}.")
         checker.only(entry, ["format", "test_image", "test_runner"], where)
         if needed in entry or other not in entry:
-            place = checker.text(entry, needed, where)
-            if place and needed == "test_image":
-                checker.image(place, where)
-            elif place and checker.label(place, where) and not place.startswith("windows-"):
-                checker.problem(f"{where}: {kind} needs a Windows runner, such as \"windows-2025\", not {shown(place)}.")
+            if needed == "test_image":
+                image = checker.text(entry, needed, where)
+                if image:
+                    checker.image(image, where)
+            else:
+                runner = checker.runner(entry, needed, where)
+                if runner and not runner.startswith("windows-"):
+                    checker.problem(
+                        f"{where}: {kind} needs a Windows runner, such as \"windows-2025\", not {shown(runner)}."
+                    )
         if entry in packages:
             checker.problem(f"{where} repeats an earlier entry.")
         packages.append(entry)
@@ -200,8 +247,11 @@ def fail(name, problems):
 
 
 def main():
+    if sys.argv[1:] == ["known"]:
+        print("\n".join(KNOWN_RUNNERS))
+        return
     if len(sys.argv) != 3 or sys.argv[1] not in ("matrix", "checks"):
-        print("usage: scripts/platforms.py matrix|checks <file>", file=sys.stderr)
+        print("usage: scripts/platforms.py matrix|checks <file>, or scripts/platforms.py known", file=sys.stderr)
         sys.exit(2)
     path = sys.argv[2]
     name = os.path.basename(path)

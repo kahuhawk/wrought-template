@@ -10,6 +10,9 @@
 [test]
 # GitHub runner labels. Every pull request is tested on each one.
 # Use exact labels (ubuntu-26.04), never ones that move (ubuntu-latest).
+# A label Wrought doesn't know is refused, because a misspelt one would wait forever. If
+# GitHub has added a runner since, say so here or anywhere else a runner is named:
+#     { label = "ubuntu-28.04", unlisted = true }
 runners = ["ubuntu-24.04", "ubuntu-26.04", "windows-2025"]
 
 # What a release is built for, and on which runner.
