@@ -1,11 +1,12 @@
 # The checks every change must pass (spec section 8).
 #
-# Required before merging: fmt, supply-chain, docs and the three lint-and-test jobs.
-# Signals only, never required: coverage and mutation-testing.
+# Required before merging: fmt, supply-chain, docs and every lint-and-test and
+# container-test job. Signals only, never required: coverage and mutation-testing.
 #
-# scripts/setup-repo.sh lists the required jobs by name. If you rename a job or change
-# the matrix here, change that list too, or pull requests will wait forever for a check
-# that no longer exists.
+# The systems to test on are listed in wrought.toml, not here. scripts/setup-repo.sh makes
+# their jobs required, by name. If you rename a job here, change its name there and in
+# scripts/platforms.py too, or pull requests will wait forever for a check that no longer
+# exists.
 name: CI
 
 on:
@@ -24,6 +25,24 @@ permissions:
   contents: read
 
 jobs:
+  platforms:
+    name: platforms
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      runners: ${{ steps.read.outputs.runners }}
+      containers: ${{ steps.read.outputs.containers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # If this fails, the test jobs below never start, their required checks never
+      # report, and the pull request can't merge.
+      - name: Read the systems to test on from wrought.toml
+        id: read
+        run: scripts/platforms.py matrix wrought.toml >> "$GITHUB_OUTPUT"
+
   fmt:
     name: fmt
     if: github.event_name != 'schedule'
@@ -76,12 +95,14 @@ jobs:
 
   lint-and-test:
     name: lint-and-test (${{ matrix.os }})
+    needs: platforms
     if: github.event_name != 'schedule'
     strategy:
       # Let every system finish, so one failure doesn't hide another.
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-26.04, windows-2025]
+        # From [test] runners in wrought.toml.
+        os: ${{ fromJSON(needs.platforms.outputs.runners) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -97,6 +118,27 @@ jobs:
       # reviewer can check in the log that each one really ran on this system.
       - name: List every acceptance case as it runs
         run: cargo test --locked --all-features --test acceptance -- --nocapture
+
+  container-test:
+    name: container-test (${{ matrix.container.image }})
+    needs: platforms
+    # Skipped when wrought.toml has no [[test.container]] entries.
+    if: github.event_name != 'schedule' && needs.platforms.outputs.containers != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        container: ${{ fromJSON(needs.platforms.outputs.containers) }}
+    runs-on: ${{ matrix.container.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+      # Builds the tests as static programs here, then runs them inside the image.
+      - run: scripts/container-test.sh "$IMAGE"
+        env:
+          IMAGE: ${{ matrix.container.image }}
 
   coverage:
     name: coverage

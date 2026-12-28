@@ -8,17 +8,27 @@
 # one is tried; those GitHub refuses are skipped and listed at the end. On a public
 # repository every setting is available, so there any failure stops the script.
 #
-# Usage:   scripts/setup-repo.sh <owner>/<repository>
-# Needs:   gh, signed in as an administrator of that repository.
+# The required test checks come from the repository's own wrought.toml, as it is on GitHub.
+# So run this again whenever the systems listed there change:
+#   - after adding one: merge the change first, then run this;
+#   - after removing one: run this BEFORE merging, naming the pull request's branch.
+#     Otherwise the pull request waits forever for a check that no longer runs.
+#
+# Usage:   scripts/setup-repo.sh <owner>/<repository> [<branch to read wrought.toml from>]
+#          The branch is main unless you name another.
+# Needs:   gh, signed in as an administrator of that repository; Python 3.11 or newer;
+#          scripts/platforms.py beside this script.
 # Exit status: 0 = everything applied; 3 = finished, but GitHub refused the settings
 #              listed; anything else = stopped by an error.
 set -euo pipefail
 
-if [[ $# -ne 1 || ! "$1" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
-    echo "usage: scripts/setup-repo.sh <owner>/<repository>" >&2
+if [[ $# -lt 1 || $# -gt 2 || ! "$1" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ \
+    || ! "${2-main}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+    echo "usage: scripts/setup-repo.sh <owner>/<repository> [<branch to read wrought.toml from>]" >&2
     exit 2
 fi
 REPO="$1"
+BRANCH="${2-main}"
 API="repos/$REPO"
 
 step() { echo "==> $*"; }
@@ -78,6 +88,32 @@ if [[ "$(gh api "$API" --jq .permissions.admin)" != "true" ]]; then
 fi
 PRIVATE="$(gh api "$API" --jq .private)"
 
+# --- Which test checks to require --------------------------------------------------
+
+# Worked out first, so that a mistake in the file stops the script before it changes
+# anything.
+step "Reading wrought.toml from the branch '$BRANCH' of $REPO"
+WORK="$(mktemp -d)"
+trap 'rm -rf -- "$WORK"' EXIT
+if ! gh api -H 'Accept: application/vnd.github.raw' "$API/contents/wrought.toml?ref=$BRANCH" \
+    >"$WORK/wrought.toml" 2>"$WORK/error"; then
+    if grep -q 'HTTP 404' "$WORK/error"; then
+        echo "error: $REPO has no wrought.toml on the branch '$BRANCH', or no such branch." >&2
+    else
+        echo "error: wrought.toml couldn't be read from GitHub: $(<"$WORK/error")" >&2
+    fi
+    exit 1
+fi
+names="$("$(dirname "${BASH_SOURCE[0]}")/platforms.py" checks "$WORK/wrought.toml")"
+
+# As lines for the JSON list below. platforms.py allows no character that needs escaping.
+TEST_CHECKS=""
+while IFS= read -r name; do
+    TEST_CHECKS+=",
+          { \"context\": \"$name\", \"integration_id\": 15368 }"
+done <<<"$names"
+echo "    will require: fmt, supply-chain, docs, ${names//$'\n'/, }"
+
 # --- Merging -----------------------------------------------------------------------
 
 step "Merging: squash only, titled from the PR title, message from the PR description"
@@ -93,10 +129,12 @@ JSON
 
 # --- Rulesets ----------------------------------------------------------------------
 
-# The "context" names must match the job names in .github/workflows/ci.yml exactly.
+# The "context" names must match the job names in .github/workflows/ci.yml exactly. The
+# test jobs' names were worked out from wrought.toml above. This replaces the whole list,
+# so a system no longer in the file stops being required.
 # 15368 is GitHub Actions itself: a check of the same name from elsewhere won't count.
 # The empty bypass list is deliberate: nobody skips the gates, the owner included.
-ruleset "main" <<'JSON'
+ruleset "main" <<JSON
 {
   "name": "main",
   "target": "branch",
@@ -125,10 +163,7 @@ ruleset "main" <<'JSON'
         "required_status_checks": [
           { "context": "fmt", "integration_id": 15368 },
           { "context": "supply-chain", "integration_id": 15368 },
-          { "context": "docs", "integration_id": 15368 },
-          { "context": "lint-and-test (windows-2025)", "integration_id": 15368 },
-          { "context": "lint-and-test (ubuntu-24.04)", "integration_id": 15368 },
-          { "context": "lint-and-test (ubuntu-26.04)", "integration_id": 15368 }
+          { "context": "docs", "integration_id": 15368 }$TEST_CHECKS
         ]
       }
     }

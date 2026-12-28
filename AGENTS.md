@@ -27,6 +27,7 @@ mkdir -p ~/.local/state/wrought && nohup wrought-pr-assist <n> </dev/null >>~/.l
 ## Build and toolchain
 
 - The toolchain is pinned in `rust-toolchain.toml`. Do not change it without being asked.
+- `wrought.toml` lists the systems every PR is tested on. Do not change it without being asked.
 - `Cargo.lock` is committed. All cargo commands in scripts and CI use `--locked` (except `cargo fmt`, which has no such flag).
 - Zero compiler warnings and zero Clippy warnings on BOTH Linux and Windows.
 
