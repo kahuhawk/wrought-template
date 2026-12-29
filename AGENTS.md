@@ -100,7 +100,32 @@ A finding that isn't fixed in its PR becomes a GitHub issue, so nothing owed liv
 | DISAGREE | None: the verdict's proof is the record. |
 
 - **Title:** `[F2] <the problem in a few plain words>`, using the finding's ID exactly as the review gave it.
-- **Body:** the reviewer with its model and effort, as the review comment gives them (for example "Antigravity (gemini-4-neon, medium effort)"); the severity; the PR and the reviewed commit; the problem and its trigger in plain English; the location; for a deferral, the PR it will be fixed in.
+- **Body:** exactly these headings, the same as the form in `.github/ISSUE_TEMPLATE/review-finding.yml` (`gh` can't fill in the form, so write them yourself), with plain-English text under each:
+
+  ```markdown
+  ### Reviewer
+  Antigravity (gemini-4-neon, medium effort)
+
+  ### Severity
+  Low
+
+  ### Found in
+  #12, commit 9c302726154f
+
+  ### Problem
+  What goes wrong, and for whom.
+
+  ### Trigger
+  What causes it.
+
+  ### Location
+  src/lib.rs, function parse_arguments
+
+  ### What happens next
+  Will be fixed in the next PR.
+  ```
+
+  Give the reviewer with its model and effort as the review comment does, and the **reviewed** commit. **Location** gives each file's full path from the project's root: `wrought-pr-assist` uses it to remind later PRs that change those files. **What happens next** is the PR it will be fixed in, or, for an accepted risk, the engineer's reason.
 - `<name>` is the reviewer's name exactly as the review comment and the verdict give it, in lower case: `reviewer:antigravity`, `reviewer:codex`. The label names the tool only; its model and effort go in the body, because they change over time. If a label doesn't exist yet, create it with `gh label create`.
 - The PR that fixes a deferred finding says `Closes #<n>` in its description.
 
@@ -139,6 +164,8 @@ Once you have acted on AI review findings, post your verdicts as a new comment o
 - To change a verdict, post a new comment with just that finding; the latest verdict counts.
 
 ## Escaped-defect line
+
+A bug found after it was merged starts as an issue labelled `escaped-defect`, with the headings of `.github/ISSUE_TEMPLATE/escaped-defect.yml`: Problem, Trigger, Version or commit, Location, Brought in by. If there isn't one yet, open it before the fix. The PR that fixes it says `Closes #<n>`.
 
 In the description of every `fix:` PR, add this line, on a line of its own and one per defect:
 

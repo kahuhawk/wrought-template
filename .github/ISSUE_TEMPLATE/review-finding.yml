@@ -1,0 +1,66 @@
+# The shape of an issue for a review finding that isn't fixed in its pull request.
+# Coding agents write the same headings by hand (AGENTS.md, "Issues for findings not fixed").
+# wrought-pr-assist reads "Location": if you rename a heading, change it in AGENTS.md too.
+name: Review finding not fixed in its PR
+description: A finding from an AI review that was deferred, or whose risk the engineer accepted.
+title: "[F1] "
+labels: [review-finding]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Start the title with the finding's ID, exactly as the review gave it.
+        Then add these labels: `deferred` or `risk-accepted`, `severity:<level>` and `reviewer:<name>`.
+  - type: input
+    id: reviewer
+    attributes:
+      label: Reviewer
+      description: With its model and effort, as the review comment gives them.
+      placeholder: Antigravity (gemini-4-neon, medium effort)
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: Only a Low finding may be deferred.
+      options: [Low, Medium, High]
+    validations:
+      required: true
+  - type: input
+    id: found-in
+    attributes:
+      label: Found in
+      description: The pull request, and the commit that was reviewed.
+      placeholder: "#12, commit 9c302726154f"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What goes wrong, and for whom, in plain English.
+    validations:
+      required: true
+  - type: textarea
+    id: trigger
+    attributes:
+      label: Trigger
+      description: The input, command or situation that causes it.
+    validations:
+      required: true
+  - type: textarea
+    id: location
+    attributes:
+      label: Location
+      description: Each file's full path from the project's root, one per line. Later pull requests that change these files are reminded of this issue.
+      placeholder: src/lib.rs, function parse_arguments
+    validations:
+      required: true
+  - type: textarea
+    id: next
+    attributes:
+      label: What happens next
+      description: If deferred, the pull request it will be fixed in. If the risk was accepted, the engineer's reason.
+    validations:
+      required: true

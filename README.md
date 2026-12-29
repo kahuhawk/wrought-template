@@ -124,6 +124,7 @@ whether the code is good.
 | `.config/mutants.toml` | Planted bugs you have agreed no test could ever catch, so mutation testing skips them. Empty to begin with. |
 | `CODEOWNERS` | Marks the files that change the rules themselves. Pull requests touching them need extra care. |
 | `.github/pull_request_template.md` | The self-review checklist that appears on every pull request. |
+| `.github/ISSUE_TEMPLATE/` | The forms for two kinds of issue: a review finding not fixed in its pull request, and a bug that reached `main`. |
 | `.github/workflows/ci.yml` | The automatic checks GitHub runs on every pull request, plus a daily dependency check and weekly mutation testing. |
 | `scripts/setup-repo.sh` | Applies the GitHub settings that make those checks compulsory. Run once per project, and again whenever the systems in `wrought.toml` change (that file says when). |
 | `scripts/platforms.py` | Reads `wrought.toml` for the automatic checks and for `setup-repo.sh`, and explains any mistake in it. |

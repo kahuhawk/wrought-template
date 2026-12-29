@@ -1,0 +1,37 @@
+# The shape of an issue for a bug found after it was merged (AGENTS.md, "Escaped-defect line").
+name: Escaped defect
+description: A bug that reached main. The pull request that fixes it closes this issue.
+labels: [escaped-defect]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What goes wrong, and what should happen instead, in plain English.
+    validations:
+      required: true
+  - type: textarea
+    id: trigger
+    attributes:
+      label: Trigger
+      description: The input, command or situation that causes it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Where you saw it.
+    validations:
+      required: true
+  - type: textarea
+    id: location
+    attributes:
+      label: Location
+      description: If known, each file's full path from the project's root, one per line.
+  - type: input
+    id: brought-in-by
+    attributes:
+      label: Brought in by
+      description: If known, the merged pull request that brought it in.
+      placeholder: "#12"

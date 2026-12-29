@@ -128,6 +128,26 @@ send PATCH "$API" <<'JSON'
 }
 JSON
 
+# --- Labels ------------------------------------------------------------------------
+
+# For the issues the review loop opens (AGENTS.md, "Issues for findings not fixed").
+# Labels with other names are left alone.
+step "Labels: for review findings that aren't fixed in their pull request, and escaped defects"
+while IFS='|' read -r name colour description; do
+    # --force updates a label that already exists.
+    gh label create "$name" -R "$REPO" --color "$colour" --description "$description" --force >/dev/null </dev/null
+done <<'LABELS'
+review-finding|5319e7|A review finding not fixed in its PR
+deferred|fbca04|Owed: a Low finding deferred to the next PR
+risk-accepted|c5def5|The engineer accepted the risk; kept on record
+escaped-defect|b60205|A bug that reached main
+severity:high|b60205|High severity
+severity:medium|d93f0b|Medium severity
+severity:low|0e8a16|Low severity
+reviewer:antigravity|1d76db|Raised by the Antigravity review
+reviewer:codex|0052cc|Raised by the Codex review
+LABELS
+
 # --- Rulesets ----------------------------------------------------------------------
 
 # The "context" names must match the job names in .github/workflows/ci.yml exactly. The
