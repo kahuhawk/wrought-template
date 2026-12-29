@@ -102,7 +102,8 @@ Once you have acted on AI review findings, post your verdicts as a new comment o
 - One block per finding, with its ID and reviewer exactly as in the pr-assist comment, then AGREE or DISAGREE. All four lines are always there, in this order, each on one line, in plain English.
 - **Proof** starts with `existing test`, `new test`, `checked trigger` (the trigger was tried on the real program; say what happened) or `none`. Disagreeing with a High or Medium finding needs one of the first three.
 - **Effect** is what a fix changes: `none`, `behaviour change` (something a user would see), `criteria gap` (tests/acceptance/README.md doesn't cover it), or `behaviour change, criteria gap`.
-- **Action** starts with `fixed`, `test added`, `document changed`, `criteria changed`, `risk accepted` (only the engineer decides this) or `none`.
+- **Action** starts with `fixed`, `test added`, `document changed`, `criteria changed`, `deferred to #<n>` (see below), `risk accepted` (only the engineer decides this) or `none`.
+- **Deferring a small finding.** A Low finding that can't affect anything real before the next PR may be deferred instead of holding up the merge: the verdict is AGREE with `Action: deferred to #<n>` (the PR or issue where it will be fixed), and that PR's fix closes it. Medium and High findings are never deferred. A deferred finding is still owed: the collector lists every deferral whose fix hasn't been merged, so small cuts are fixed now or next, never "later" in the vague sense.
 - To change a verdict, post a new comment with just that finding; the latest verdict counts.
 
 ## Escaped-defect line
