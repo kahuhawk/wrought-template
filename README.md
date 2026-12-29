@@ -82,7 +82,8 @@ path/to/wrought/tools/wrought-new <project-name>
 
    From then on `main` only changes through a pull request that passes every required
    check. Pull requests are squashed into one commit named after the PR title, so write
-   the title as a Conventional Commit (`feat: ...`, `fix: ...`).
+   the title as a Conventional Commit (`feat: ...`, `fix: ...`). GitHub deletes a pull
+   request's branch once it is merged; delete your own copy yourself.
 
 7. **Write your first acceptance criteria** in `tests/acceptance/README.md`, replacing
    the placeholder ones, and add case files for them. That folder's README explains how.
