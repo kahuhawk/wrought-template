@@ -116,14 +116,15 @@ echo "    will require: fmt, supply-chain, docs, ${names//$'\n'/, }"
 
 # --- Merging -----------------------------------------------------------------------
 
-step "Merging: squash only, titled from the PR title, message from the PR description"
+step "Merging: squash only, titled from the PR title, message from the PR description; merged branches are deleted"
 send PATCH "$API" <<'JSON'
 {
   "allow_squash_merge": true,
   "allow_merge_commit": false,
   "allow_rebase_merge": false,
   "squash_merge_commit_title": "PR_TITLE",
-  "squash_merge_commit_message": "PR_BODY"
+  "squash_merge_commit_message": "PR_BODY",
+  "delete_branch_on_merge": true
 }
 JSON
 
