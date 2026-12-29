@@ -83,10 +83,10 @@ Every PR goes through this loop. Follow it step by step: it is how an independen
 5. **Fix what the engineer approves,** on the same branch. Each fix comes with a test that fails before it and passes after. Run the local checks, then push.
 6. **Record the outcome.** First open an issue for each finding that is deferred or whose risk was accepted (see "Issues for findings not fixed"), then post the verdict comment for the reviewed commit, with those issue numbers in it.
 7. **Have the new commit reviewed.** If anything in the PR changed, start `wrought-pr-assist <n>` again and go back to step 2. A commit that only brings in `main`, with no change to the PR's own files, needn't be reviewed again; say so to the engineer.
-8. **Stop when the PR is ready,** and tell the engineer: the latest review is of the PR's latest commit, every finding in it is fixed, disproved with proof, or deferred with an issue, CI passes, and there are no conflicts. Summarise the rounds, the findings and your verdicts, and point out the checklist items that need the engineer's attention (protected paths especially).
+8. **Stop when the PR is ready,** and tell the engineer: the latest review is of the PR's latest commit, every finding in it is fixed, disproved with proof, or deferred or accepted with an issue, CI passes, and there are no conflicts. Summarise the rounds, the findings and your verdicts, and point out the checklist items that need the engineer's attention (protected paths especially).
 9. **Don't loop for ever.** After three review rounds, or as soon as the findings stop getting smaller, stop and ask the engineer whether to carry on, split the PR, or defer the remaining Low findings. If the review is refused because the PR is too big, propose a split that keeps each piece of code together with its spec or tests.
 
-Never merge a PR, approve your own work, push to `main`, rewrite the engineer's commits, change a protected path without explicit approval, or close an issue except through the PR that fixes it (`Closes #<n>`). The engineer makes the final merge.
+Never merge a PR, approve your own work, push to `main`, rewrite the engineer's commits, change a protected path without explicit approval, or close an issue except through the PR that fixes it (`Closes #<n>`). The one exception is a risk-accepted issue, which is closed as soon as it's opened (see "Issues for findings not fixed"). The engineer makes the final merge.
 
 ## Issues for findings not fixed
 
@@ -100,8 +100,8 @@ A finding that isn't fixed in its PR becomes a GitHub issue, so nothing owed liv
 | DISAGREE | None: the verdict's proof is the record. |
 
 - **Title:** `[F2] <the problem in a few plain words>`, using the finding's ID exactly as the review gave it.
-- **Body:** the reviewer; the severity; the PR and the reviewed commit; the problem and its trigger in plain English; the location; for a deferral, the PR it will be fixed in.
-- `<name>` is the reviewer in lower case (`gemini`, `codex`). If a label doesn't exist yet, create it with `gh label create`.
+- **Body:** the reviewer with its model and effort, as the review comment gives them (for example "Antigravity (gemini-4-neon, medium effort)"); the severity; the PR and the reviewed commit; the problem and its trigger in plain English; the location; for a deferral, the PR it will be fixed in.
+- `<name>` is the reviewer's name exactly as the review comment and the verdict give it, in lower case: `reviewer:antigravity`, `reviewer:codex`. The label names the tool only; its model and effort go in the body, because they change over time. If a label doesn't exist yet, create it with `gh label create`.
 - The PR that fixes a deferred finding says `Closes #<n>` in its description.
 
 ## Review rules (read by Codex review and Antigravity)
