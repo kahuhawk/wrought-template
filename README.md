@@ -1,6 +1,10 @@
 <!-- wrought-new: template-only text starts -->
 # wrought-template
 
+[![Project Status: WIP – Initial development is in progress, but there has not yet been a stable, usable release suitable for the public.](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostatus.org/#wip)
+
+> **Work in progress: not yet ready for use.** Wrought is being built in the open, and this template will change without notice. It's public so the work can be seen, not because it's ready to rely on.
+
 The starting point for every **Wrought** project.
 
 Wrought is a way of building Rust software with AI coding agents that you can trust
